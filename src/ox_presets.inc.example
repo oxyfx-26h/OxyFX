@@ -1,0 +1,12 @@
+/* 番茄音乐音效预设（第三方数据，不随公开仓库分发）。
+ * 如需启用，请将从合法渠道自行整理的数据按 myfx_params_t 结构写入 src/ox_presets.inc；
+ * 每条形如：
+ *   { .id = "fq:xxx", .name = "名称", .note = "说明",
+ *     .preamp_db = 0.0f, .eq = {0}, .bass_harm = 0.0f, .bass_side_gain = 0.0f,
+ *     .vocal_db = 0.0f, .vocal_side_db = 0.0f, .vocal_gate = 0.02f,
+ *     .width = 1.0f, .width_low_hz = 130.0f, .decor = 0.0f,
+ *     .er_mix = 0.0f, .fdn_mix = 0.0f, .fdn_size = 0.5f, .fdn_damp = 0.5f,
+ *     .dens_mix = 0.0f, .dens_thresh_db = -18.0f, .dens_ratio = 2.0f, .ceiling = 1.0f,
+ *     .nfilt = 0, .filt = {{0}} },
+ * 文件不存在时构建仍会成功，仅番茄预设列表为空。
+ */

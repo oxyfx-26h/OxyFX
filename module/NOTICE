@@ -1,0 +1,55 @@
+OxyFX
+Copyright 2026 OxyFX Contributors
+
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
+Attribution and third-party notices are provided below. This NOTICE must be
+retained in redistributions and derivative works along with the LICENSE file.
+
+Third-party components included or adapted
+------------------------------------------
+RawSMusic / RawS-Music
+  Origin: https://github.com/QFDY-GZC/RawS-Music
+  Copyright 2024-2026 RawSMusic Contributors
+  License: Apache License, Version 2.0
+  Files: portions under src/raws/, src/raws_overlay.cpp, src/raws_overlay.h
+         and src/raws/raws_extra.h are adapted from RawS-Music.
+  The complete RawS-Music license and notice are reproduced at
+  third_party/RawS-Music/LICENSE and third_party/RawS-Music/NOTICE.
+
+Android Open Source Project (AOSP)
+  Copyright The Android Open Source Project
+  License: Apache License, Version 2.0
+  Files: the AIDL effect/FMQ support layer under
+         vendor_aidl_layer/third_party/aosp/ and derived interface glue.
+  License text: third_party/AOSP/LICENSE.
+
+Third-party names and resources NOT licensed by OxyFX
+-----------------------------------------------------
+OxyFX is an independent project and is not affiliated with or endorsed by
+Tencent, ByteDance, OPPO, OnePlus, Qualcomm, MediaTek, or any other vendor.
+
+The following materials are not original OxyFX code and are not licensed
+under the Apache License, Version 2.0:
+  - QQ Music / Tencent SuperSound3 runtime and sound-effect resources,
+    including libSuperSound3.so, *.aep, *.qmaep, IRS/IR data and QQ Music
+    银河音效 / 达人音效 names, metadata and descriptions;
+  - 番茄音乐 (Fanqie Music) preset names, descriptions and parameters derived
+    from the Fanqie Music app (including src/ox_presets.inc);
+  - Other third-party music-app effect data, reverse-engineered ColorOS/
+    vendor ROM structures, and vendor trademarks or binaries;
+  - Local encrypted donation assets (donate.enc), Cloudflare KV contents,
+    server secrets (.admin-key or environment variables), and user feedback
+    or diagnostic logs.
+
+Do not commit or redistribute proprietary QQ Music / other app assets unless
+you have the right to do so. Users should obtain such resources from their
+own legally installed apps where applicable. See 开源声明.md for the full
+scope and repository checklist.
+
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

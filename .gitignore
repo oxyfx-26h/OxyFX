@@ -1,0 +1,40 @@
+# Third-party app/APK/decompiled data (not part of OxyFX source license)
+/downloads/
+/fwb16/
+/fav16/
+/shwi/
+
+# Build output and local staging
+/out/
+/build/
+/build_v3/
+/build_qti/
+/build_aidl_v22/
+/generated_v3/
+/qti_pkg_root/
+/module/work/
+*.o
+*.zip
+*.unstripped.so
+
+# Proprietary QQ Music / Tencent SuperSound3 assets
+/module/system/vendor/lib64/soundfx/libSuperSound3.so
+/module/system/vendor/lib64/soundfx/qq/
+/qti_pkg_root/system/vendor/lib64/soundfx/libSuperSound3.so
+/qti_pkg_root/system/vendor/lib64/soundfx/qq/
+/module/webroot/qqlist.tsv
+/module/webroot/qqlist.js
+
+# Secrets, donation assets, runtime logs
+/server/
+*.log
+*.tmp
+/module/webroot/donate.enc
+/module/system/vendor/lib64/soundfx/libmyfx_aidl.so
+/module/system/vendor/lib64/soundfx/libmyfx_qti.so
+/aidl/prebuilt_libmyfx_aidl.so
+# 私有/第三方音效数据（番茄音乐等），本地保留、不提交公开仓库
+/src/ox_presets.inc
+/src/ox_presets.local.inc
+/module/webroot/fqtomato.js
+/platform/qti/webroot/fqtomato.js

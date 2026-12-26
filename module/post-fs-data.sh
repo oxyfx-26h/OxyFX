@@ -1,0 +1,260 @@
+#!/system/bin/sh
+# OxyFX v1.5 post-fs-data:
+#   1. write the preset config file
+#   2. make our AIDL effect lib visible under /vendor/lib64/soundfx
+#      (mirror dir + in-memory bind; nothing is written to /vendor or /odm)
+#   3. patch the Android 16 AIDL config /odm/etc/audio_effects_config.xml
+#      (add library + effect + live <postprocess><stream type="music">)
+#      and bind-mount the patched copy over the original path.
+# SPDX-License-Identifier: Apache-2.0
+
+MODDIR=${0%/*}
+# Snapshot /data/vendor/audiohal metadata once so uninstall can restore stock permissions.
+mkdir -p /data/adb/oxyfx 2>/dev/null
+_META=/data/adb/oxyfx/audiohal.meta
+if [ ! -f "$_META" ]; then
+    if [ -d /data/vendor/audiohal ]; then
+        _u=$(stat -c %u /data/vendor/audiohal 2>/dev/null)
+        _g=$(stat -c %g /data/vendor/audiohal 2>/dev/null)
+        _m=$(stat -c %a /data/vendor/audiohal 2>/dev/null)
+        _c=$(ls -Zd /data/vendor/audiohal 2>/dev/null | awk '{print $1}')
+        if [ -n "$_u" ] && [ -n "$_g" ] && [ -n "$_m" ] && [ -n "$_c" ]; then
+            printf 'EXISTED %s %s %s %s\n' "$_u" "$_g" "$_m" "$_c" > "$_META.tmp" 2>/dev/null && mv -f "$_META.tmp" "$_META" 2>/dev/null
+        fi
+    else
+        printf 'CREATED\n' > "$_META" 2>/dev/null
+    fi
+fi
+WORK="$MODDIR/work"
+LOG="${OXYFX_LOG:-$WORK/boot.log}"
+mkdir -p "$WORK"
+: > "$LOG"
+# keep WebUI runtime list in sync with the current effect index
+[ -f "$MODDIR/system/vendor/lib64/soundfx/qq/index.tsv" ] && sh "$MODDIR/webroot/manage.sh" sync >/dev/null 2>&1
+VER=$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | cut -d= -f2)
+echo "boot module version=${VER:-?}  at $(date '+%F %T')" >> "$LOG"
+echo "aidl ABI: V3 (android.hardware.audio.effect-V3-ndk.so), platform lib: $(ls /system/lib64/android.hardware.audio.effect-V3-ndk.so 2>/dev/null || echo MISSING)" >> "$LOG"
+
+UUID="7b3e9a12-4c1d-4f6e-9a2b-0c1d2e3f4a5b"
+LIBNAME_AIDL=libmyfx_aidl.so
+STAGE="$WORK/vendor_lib64_soundfx"
+
+setctx() {
+    _ctx=""
+    if [ -n "$3" ] && [ -e "$3" ]; then
+        _ctx=$(ls -Z "$3" 2>/dev/null | awk '{print $1}')
+        case "$_ctx" in
+            u:object_r:*:s0) ;;
+            *) _ctx="" ;;
+        esac
+    fi
+    [ -z "$_ctx" ] && _ctx="$2"
+    chcon "$_ctx" "$1" 2>>"$LOG" || echo "chcon $_ctx $1 failed" >> "$LOG"
+}
+
+# ------------------------------------------------- audiohal shared dir
+# The audio HAL service runs in SELinux domain mtk_hal_audio (confirmed by
+# vendor_file_contexts:843 for android.hardware.audio.service-aidl.mediatek,
+# and vendor_sepolicy.cil allows mtk_hal_audio rw/create on
+# mtk_audiohal_data_file).  /data/vendor/audiohal is created by the HAL's own
+# rc with that label, so it is the only shared dir the HAL can reliably
+# read/write for preset, status and logs.
+AUDIOHAL=/data/vendor/audiohal
+i=0
+while [ ! -d "$AUDIOHAL" ] && [ $i -lt 5 ]; do
+    sleep 1
+    i=$((i + 1))
+done
+if [ ! -d "$AUDIOHAL" ]; then
+    mkdir -p "$AUDIOHAL" 2>>"$LOG"
+    chmod 0771 "$AUDIOHAL" 2>/dev/null
+    chown system:audio "$AUDIOHAL" 2>/dev/null
+    chcon u:object_r:mtk_audiohal_data_file:s0 "$AUDIOHAL" 2>>"$LOG"
+fi
+echo "audiohal dir: $(ls -ldZ "$AUDIOHAL" 2>&1)" >> "$LOG"
+
+# ---------------------------------------------------------------- preset
+PKG="$MODDIR/preset.conf"
+DST="$AUDIOHAL/oxyfx_preset"
+PRESET=""
+if [ -f "$PKG" ]; then
+    PRESET=$(grep -v '^[[:space:]]*#' "$PKG" 2>/dev/null | grep -v '^[[:space:]]*$' | head -n 1 | tr -d ' \t\r')
+fi
+[ -z "$PRESET" ] && PRESET="vocal"
+if [ -d "$AUDIOHAL" ]; then
+    printf '%s\n' "$PRESET" > "$DST"
+    chmod 0666 "$DST"
+    chown system:audio "$DST" 2>/dev/null || true
+    chcon u:object_r:mtk_audiohal_data_file:s0 "$DST" 2>/dev/null
+    # Pre-create HAL-owned debug/status files (HAL can create them anyway via
+    # mtk_audiohal_data_file, this also keeps WebUI/root reads simple).
+    for L in "$AUDIOHAL/oxyfx_hook.log" "$AUDIOHAL/oxyfx_hook_status" "$AUDIOHAL/oxyfx_aidl.log"; do
+        : > "$L" 2>/dev/null || continue
+        chmod 0666 "$L" 2>/dev/null
+        chown system:audio "$L" 2>/dev/null || true
+        chcon u:object_r:mtk_audiohal_data_file:s0 "$L" 2>/dev/null
+    done
+    echo "preset=$PRESET -> $DST" >> "$LOG"
+else
+    echo "preset: $AUDIOHAL missing, canonical preset not written" >> "$LOG"
+fi
+# 清理旧版本留在 /data/misc/audio 下的所有残留副本（当前只使用 /data/vendor/audiohal）。
+rm -f /data/misc/audio/oxyfx_preset /data/misc/audio/oxyfx_raws /data/misc/audio/oxyfx_raws_ir.wav       /data/misc/audio/oxyfx_hook.log /data/misc/audio/oxyfx_hook_status /data/misc/audio/oxyfx_aidl.log 2>/dev/null
+
+# ------------------------------------------------- RawS overlay config (optional)
+RAWS_PKG="$MODDIR/raws.conf"
+RAWSDST="$AUDIOHAL/oxyfx_raws"
+RAWS_DEFAULT="OXYRAWS1,en=0,peq=0,geq=0,lim=0,bass=0,bg=0,bf=100,tre=0,tg=0,tf=8000,gai=0,gdb=0,ppre=0,gpre=0,peqn=10,geqn=10,peqf=0:31.5:0:1.414:0~0:63:0:1.414:0~0:125:0:1.414:0~0:250:0:1.414:0~0:500:0:1.414:0~0:1000:0:1.414:0~0:2000:0:1.414:0~0:4000:0:1.414:0~0:8000:0:1.414:0~0:16000:0:1.414:0,geqg=0:0:0:0:0:0:0:0:0:0,lc=0,lca=35.0,lcb=0.000,adlc=0,adls=100.0,adlr=0.0,adllf=122,adllg=10.00,adlhf=8000,adlhg=4.00,adlhr=2.00"
+RAWSCFG=""
+if [ -f "$RAWS_PKG" ]; then
+    RAWSCFG=$(grep -v '^[[:space:]]*#' "$RAWS_PKG" 2>/dev/null | grep -v '^[[:space:]]*$' | head -n 1 | tr -d '\r\n')
+fi
+case "$RAWSCFG" in
+    OXYRAWS1,*)
+        # 清掉旧版本残留的键，不在磁盘上继续保留（包括旧响度补偿/旧下线功能/旧标记）。
+        RAWCLEAN=$(printf '%s' "$RAWSCFG" | sed -E 's/,(rvn|sys|bint|alc|alca|moog[a-z]*)=[^,]*//g')
+        if [ "$RAWCLEAN" != "$RAWSCFG" ]; then
+            RAWSCFG="$RAWCLEAN"
+            printf '%s\n' "$RAWSCFG" > "$RAWS_PKG"
+        fi
+        ;;
+    *) RAWSCFG="$RAWS_DEFAULT" ;;
+esac
+if [ -d "$AUDIOHAL" ]; then
+    printf '%s\n' "$RAWSCFG" > "$RAWSDST"
+    chmod 0666 "$RAWSDST"
+    chown system:audio "$RAWSDST" 2>/dev/null || true
+    chcon u:object_r:mtk_audiohal_data_file:s0 "$RAWSDST" 2>/dev/null
+    echo "raws -> $RAWSDST (len=${#RAWSCFG})" >> "$LOG"
+fi
+
+# FFT convolver impulse response (persisted with the module; restored on boot).
+RAWIR_PKG="$MODDIR/raws_ir.wav"
+RAWIRDST="$AUDIOHAL/oxyfx_raws_ir.wav"
+if [ -f "$RAWIR_PKG" ]; then
+    if [ -d "$AUDIOHAL" ]; then
+        cp -f "$RAWIR_PKG" "$RAWIRDST" 2>/dev/null
+        chmod 0666 "$RAWIRDST" 2>/dev/null
+        chown system:audio "$RAWIRDST" 2>/dev/null || true
+        chcon u:object_r:mtk_audiohal_data_file:s0 "$RAWIRDST" 2>/dev/null
+    fi
+    echo "raw ir -> restored ($(wc -c < "$RAWIRDST" 2>/dev/null | tr -d ' '))" >> "$LOG"
+fi
+
+# --------------------------------------------- effect libs (self mount)
+i=0
+while [ ! -d /vendor/lib64/soundfx ] && [ $i -lt 10 ]; do
+    sleep 1
+    i=$((i + 1))
+done
+
+SRC=/vendor/lib64/soundfx
+MODLIB_AIDL="$MODDIR/system/vendor/lib64/soundfx/$LIBNAME_AIDL"
+MERGED="$WORK/soundfx_dir"
+if mount | grep -q " $SRC "; then
+    echo "lib: already mounted on $SRC" >> "$LOG"
+elif [ ! -d "$SRC" ]; then
+    echo "lib: $SRC not found" >> "$LOG"
+elif [ ! -f "$MODLIB_AIDL" ]; then
+    echo "lib: MISSING AIDL lib in module ($MODLIB_AIDL)" >> "$LOG"
+else
+    rm -rf "$MERGED"
+    mkdir -p "$MERGED" 2>>"$LOG"
+    ORIG_N=$(ls "$SRC" 2>/dev/null | wc -l)
+    cp -rf "$SRC"/. "$MERGED"/ 2>>"$LOG"
+    # Mirror the whole module soundfx tree (libmyfx_aidl.so, libSuperSound3.so
+    # and qq/ effect packages) into the bind-mounted dir.
+    MODSFX="$MODDIR/system/vendor/lib64/soundfx"
+    cp -rf "$MODSFX"/. "$MERGED"/ 2>>"$LOG"
+    find "$MERGED" -type d -exec chmod 0755 {} + 2>/dev/null
+    chmod 0644 "$MERGED/$LIBNAME_AIDL" 2>/dev/null
+    chmod 0644 "$MERGED/libSuperSound3.so" 2>/dev/null
+    NEW_N=$(ls "$MERGED" 2>/dev/null | wc -l)
+    if [ "$NEW_N" -lt "$ORIG_N" ] || [ ! -f "$MERGED/$LIBNAME_AIDL" ] || [ ! -f "$MERGED/libSuperSound3.so" ] || [ ! -f "$MERGED/qq/index.tsv" ]; then
+        echo "lib: mirror copy FAILED (orig=$ORIG_N new=$NEW_N), skip bind" >> "$LOG"
+    else
+        REF=""
+        for f in "$SRC"/*.so; do [ -e "$f" ] && REF="$f" && break; done
+        LCTX=""
+        if [ -n "$REF" ]; then
+            LCTX=$(ls -Z "$REF" 2>/dev/null | awk '{print $1}')
+        fi
+        case "$LCTX" in u:object_r:*:s0) ;; *) LCTX="u:object_r:vendor_file:s0" ;; esac
+        chcon -R "$LCTX" "$MERGED" 2>>"$LOG" || echo "chcon lib ctx $LCTX failed" >> "$LOG"
+        if mount -o bind "$MERGED" "$SRC" 2>>"$LOG"; then
+            if [ -e "$SRC/$LIBNAME_AIDL" ]; then
+                QQN=0; [ -d "$SRC/qq" ] && QQN=$(ls "$SRC/qq" 2>/dev/null | wc -l)
+                echo "lib: bind mounted, $SRC/$LIBNAME_AIDL visible (files=$NEW_N/$ORIG_N, qq=$QQN, ctx=$LCTX)" >> "$LOG"
+            else
+                echo "lib: bind mounted but $LIBNAME_AIDL still missing" >> "$LOG"
+            fi
+        else
+            echo "lib: bind mount FAILED" >> "$LOG"
+        fi
+    fi
+fi
+
+# ------------------------------------------------- AIDL effects config
+# The MTK effect HAL builds its config path as <dir>/audio_effects_config.xml
+# and probes these dirs in order: /odm/etc/audio, /vendor/etc,
+# /my_product/etc, /system/etc (disassembled from
+# android.hardware.audio.effect.aidl-impl-mediatek.so createIEffectMTK).
+# ROM has /vendor/etc/audio_effects_config.xml but NOT
+# /odm/etc/audio/audio_effects_config.xml, so /vendor/etc is the one actually
+# read by the HAL. Patch every existing candidate plus the legacy
+# /odm/etc/audio_effects_config.xml path.
+patched_any=0
+CFG_LIST="/odm/etc/audio/audio_effects_config.xml /vendor/etc/audio_effects_config.xml /my_product/etc/audio_effects_config.xml /system/etc/audio_effects_config.xml /odm/etc/audio_effects_config.xml"
+for CFG in $CFG_LIST; do
+    [ -f "$CFG" ] || continue
+    if mount 2>/dev/null | grep -q " $CFG " && grep -q 'library="oxyfx_aidl"' "$CFG" 2>/dev/null; then
+        echo "aidl already mounted: $CFG" >> "$LOG"
+        patched_any=1
+        continue
+    fi
+    OUT="$WORK/$(echo "$CFG" | tr '/' '_').patched"
+    cp -f "$CFG" "$OUT" 2>>"$LOG" || continue
+    chmod 0644 "$OUT"
+    if grep -q 'library="oxyfx_aidl"' "$OUT" 2>/dev/null; then
+        echo "aidl: $CFG already has oxyfx_aidl" >> "$LOG"
+    else
+        awk -v uuid="$UUID" -v eff_name=preset_reverb -f "$MODDIR/patcher_aidl.awk" "$OUT" > "$OUT.new" 2>>"$LOG"
+        if [ -s "$OUT.new" ] && grep -q 'library="oxyfx_aidl"' "$OUT.new" && grep -q 'effect name="preset_reverb"' "$OUT.new"; then
+            mv -f "$OUT.new" "$OUT"
+            echo "aidl patched ok: $CFG" >> "$LOG"
+        else
+            echo "aidl patch FAILED: $CFG" >> "$LOG"
+            rm -f "$OUT.new"
+            continue
+        fi
+    fi
+    if grep -q 'apply effect="preset_reverb"' "$OUT" 2>/dev/null; then
+        echo "aidl WARNING: stale <apply> still present in $CFG (would mute audio)" >> "$LOG"
+    fi
+    setctx "$OUT" "u:object_r:vendor_configs_file:s0" "$CFG"
+    if mount -o bind "$OUT" "$CFG" 2>>"$LOG"; then
+        echo "aidl bind mounted: $CFG" >> "$LOG"
+    else
+        echo "aidl bind FAILED: $CFG" >> "$LOG"
+    fi
+    patched_any=1
+done
+[ "$patched_any" = "1" ] || echo "no audio_effects_config.xml found" >> "$LOG"
+
+# -------------------------------------- framework audio_effects.xml
+# v3.4.0: the framework config is left COMPLETELY untouched on purpose.
+#
+# v3.3.0 injected <apply effect="preset_reverb"/> into
+# /vendor/etc/audio_effects.xml, so AudioPolicyEffects instantiated our AIDL
+# effect inside AudioFlinger.  The diag shows createEffect() succeeding and
+# then the device going silent: the EffectImpl/FMQ worker of this library
+# never reports buffer status back, so AudioFlinger stalls the output chain.
+# That is where "没有声音" came from.
+#
+# The DSP does not need an effect instance at all: the library only has to be
+# loaded into the HAL process so its constructor can patch the MTK adapter's
+# write().  The <effect> entry in audio_effects_config.xml above already
+# forces EffectFactory to dlopen() it at boot.
+echo "framework audio_effects.xml: untouched (no <apply>, avoids muted audio)" >> "$LOG"
+
+echo "done" >> "$LOG"

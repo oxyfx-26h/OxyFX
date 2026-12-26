@@ -1,0 +1,21 @@
+RawSMusic
+Copyright 2024-2026 RawSMusic Contributors
+
+This repository is distributed under the Apache License, Version 2.0.
+
+Open-source scope note:
+- The current RawS-Music repository is the Apache-2.0 main repository.
+- The complete USB exclusive playback core is intentionally not included here at this stage.
+- That USB exclusive core is planned to be extracted into a separate repository and released under GPLv3.
+
+Third-party libraries and referenced components remain under their own original licenses.
+
+Forks and third-party builds are independently maintained unless explicitly
+confirmed by the original maintainer. Attribution identifies source provenance;
+it does not imply official affiliation or endorsement. Additional maintenance
+guidance is in FORK_POLICY.md and does not alter the Apache-2.0 license.
+
+Meteocons animated weather artwork
+Copyright (c) Bas Milius
+Licensed under the MIT License
+https://github.com/basmilius/meteocons

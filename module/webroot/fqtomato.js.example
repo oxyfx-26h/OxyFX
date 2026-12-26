@@ -1,0 +1,2 @@
+/* 公开仓库占位：本地放入 fqtomato.js 后自动启用番茄音乐列表。 */
+window.OXYFX_FQ = [];
