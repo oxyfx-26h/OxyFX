@@ -1,6 +1,6 @@
 # OxyFX 全局音效
 
-OxyFX 是面向 ColorOS / 一加手机的可卸载全局音效模块（Magisk / KernelSU / SukiSU），通过 Audio HAL 钩子把多来源音效与自研调音接入系统播放链路。模块不写入系统分区，卸载时回滚运行时挂载和临时文件。
+OxyFX 是面向 ColorOS / 一加手机的可卸载全局音效模块（Magisk / KernelSU / SukiSU），通过 Audio HAL 钩子把多来源音效与自研调音接入系统播放链路。模块可随时卸载，删除模块后自动回滚运行时挂载和临时文件，直接恢复原厂干净状态；模块不写入系统分区。
 
 ## 功能概览
 
