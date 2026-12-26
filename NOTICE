@@ -30,21 +30,15 @@ Tencent, ByteDance, OPPO, OnePlus, Qualcomm, MediaTek, or any other vendor.
 
 The following materials are not original OxyFX code and are not licensed
 under the Apache License, Version 2.0:
-  - QQ Music / Tencent SuperSound3 runtime and sound-effect resources,
-    including libSuperSound3.so, *.aep, *.qmaep, IRS/IR data and QQ Music
-    银河音效 / 达人音效 names, metadata and descriptions;
-  - 番茄音乐 (Fanqie Music) preset names, descriptions and parameters derived
-    from the Fanqie Music app (including src/ox_presets.inc);
-  - Other third-party music-app effect data, reverse-engineered ColorOS/
-    vendor ROM structures, and vendor trademarks or binaries;
-  - Local encrypted donation assets (donate.enc), Cloudflare KV contents,
-    server secrets (.admin-key or environment variables), and user feedback
+  - QQ Music / Tencent SuperSound3 runtime, sound-effect resources, and
+    QQ Music effect names, metadata and descriptions;
+  - Fanqie Music preset names, descriptions and parameters;
+  - Other third-party music-app resources, vendor ROM files, trademarks or
+    binaries;
+  - Donation assets, cloud-service configuration, secrets, and user feedback
     or diagnostic logs.
 
-Do not commit or redistribute proprietary QQ Music / other app assets unless
-you have the right to do so. Users should obtain such resources from their
-own legally installed apps where applicable. See 开源声明.md for the full
-scope and repository checklist.
+See 开源声明.md for the full license scope.
 
 THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

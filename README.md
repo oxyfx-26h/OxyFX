@@ -31,7 +31,7 @@ OxyFX 是面向 ColorOS / 一加手机的可卸载全局音效模块（Magisk / 
 
 ## 开源许可与第三方边界
 
-本项目原创代码按 **Apache License 2.0** 开源，完整文本见 `LICENSE`，第三方署名见 `NOTICE`，完整范围和发布前检查清单见 **`开源声明.md`**。隐私数据处理见 **`PRIVACY.md`**，安全问题报告见 **`SECURITY.md`**。
+本项目原创代码按 **Apache License 2.0** 开源，完整文本见 `LICENSE`，第三方署名见 `NOTICE`，完整许可范围见 **`开源声明.md`**。隐私数据处理见 **`PRIVACY.md`**，安全问题报告见 **`SECURITY.md`**。
 
 - `src/raws/` 与 `src/raws_overlay.*` 中部分代码改编自 RawS-Music（Apache-2.0），保留 `third_party/RawS-Music/LICENSE` 与 `NOTICE`。
 - AOSP AIDL/FMQ 层按 Apache-2.0 使用，许可见 `third_party/AOSP/LICENSE`。
