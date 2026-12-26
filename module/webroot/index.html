@@ -1667,7 +1667,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <button class="brand-btn" id="btnAbout" type="button" aria-label="关于" title="关于">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></svg>
       </button>
-      <span class="ver" id="ver">v1.0.26</span>
+      <span class="ver" id="ver">v1.0.27</span>
     </div>
   </header>
 
@@ -1938,7 +1938,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div>
         <h2>OxyFX</h2>
         <p>启程所需，皆在手边</p>
-        <div class="about-badges"><span id="aboutVer">v1.0.26</span><span id="aboutArch">天玑</span></div>
+        <div class="about-badges"><span id="aboutVer">v1.0.27</span><span id="aboutArch">天玑</span></div>
       </div>
     </div>
     <div class="about-card">
@@ -3824,7 +3824,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     try {
       if (!CUR_VER || !CUR_CODE) await ensureCurVersion();
       var info = await fetchLatest();
-      /* 版本号固定为 1.0.26，以版本字符串完全一致判断“已是最新” */
+      /* 版本号固定为 1.0.27，以版本字符串完全一致判断“已是最新” */
       var sameAsLatest = !!(info && CUR_VER && info.version && verCmp(CUR_VER, info.version) === 0);
       if (!info) {
         updateInfo = null;
@@ -4244,7 +4244,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     rsSetRawGr(parseFloat(st.raw_gr || "0"));
 
     document.body.classList.toggle("paused", !(hookOn && buffers > 0));
-    var vv = ver ? ver.replace("version=", "") : "v1.0.26";
+    var vv = ver ? ver.replace("version=", "") : "v1.0.27";
     CUR_VER = vv.indexOf("v") === 0 ? vv : ("v" + vv);
     CUR_CODE = vcode || 0;
     document.getElementById("ver").textContent = CUR_VER;

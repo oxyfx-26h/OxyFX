@@ -173,9 +173,9 @@ activate)
         _fail="配置补丁失败：/proc/1/root 下的音频配置未包含 oxyfx"
     fi
     if [ -n "$_fail" ]; then
-        echo "激活失败：$_fail"
         echo "---- activate.log 尾部 ----"
         tail -n 25 "$LOG" 2>/dev/null
+        echo "激活失败：$_fail"
         exit 1
     fi
 
@@ -183,23 +183,23 @@ activate)
     _sp_rc=$?
     [ -n "$_sp_out" ] && echo "setprop: $_sp_out" >> "$LOG" 2>/dev/null
     if [ "$_sp_rc" -ne 0 ]; then
-        echo "激活失败：音频服务未起来（设置 sys.audio.restart.hal 失败，rc=$_sp_rc）"
         echo "---- activate.log 尾部 ----"
         tail -n 25 "$LOG" 2>/dev/null
+        echo "激活失败：音频服务未起来（设置 sys.audio.restart.hal 失败，rc=$_sp_rc）"
         exit 1
     fi
     sleep 2
     _svc=$(getprop init.svc.vendor.audio-hal-aidl 2>/dev/null | tr -d '\r\n')
     echo "hal_service: init.svc.vendor.audio-hal-aidl=${_svc:-empty}" >> "$LOG" 2>/dev/null
     if [ "$_svc" != "running" ]; then
-        echo "激活失败：音频服务未起来（init.svc.vendor.audio-hal-aidl=${_svc:-空}）"
         echo "---- activate.log 尾部 ----"
         tail -n 25 "$LOG" 2>/dev/null
+        echo "激活失败：音频服务未起来（init.svc.vendor.audio-hal-aidl=${_svc:-空}）"
         exit 1
     fi
-    echo "激活成功：全局挂载与配置已生效，音频服务已重新加载（running）。"
     echo "---- activate.log 尾部 ----"
     tail -n 25 "$LOG" 2>/dev/null
+    echo "激活成功：全局挂载与配置已生效，音频服务已重新加载（running）。"
     exit 0
     ;;
 status)

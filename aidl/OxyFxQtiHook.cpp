@@ -263,9 +263,17 @@ static int raws_config_from_file(char *out, size_t cap)
 
 typedef struct {
     uint32_t sample_rate;
-    uint32_t format;      /* DSP format: 1=s16, 3=s32, 5=float */
+    uint32_t format;      /* DSP format: 1=s16, 2=u8, 3=s32, 4=q8.23, 5=float, 6=i24p */
     uint32_t channels;
     uint32_t frame_size;  /* input frame size in bytes (ch * bps) */
+    /* Raw QTI fields kept for diagnostics even when validation rejects them. */
+    uint32_t raw_fmt_type;
+    uint32_t raw_pcm;
+    uint32_t raw_sr;
+    uint32_t raw_mask;
+    uint32_t raw_tag;
+    uint32_t raw_eng;
+    uint64_t raw_fsz;
 } qti_stream_params_t;
 
 typedef struct {
@@ -433,6 +441,129 @@ static void oxyfx_cfg_start(void)
     pthread_attr_destroy(&attr);
 }
 
+static size_t pcm_bytes_per_sample(uint32_t fmt)
+{
+    switch (fmt) {
+        case 1: return 2; /* s16 */
+        case 2: return 1; /* u8 */
+        case 3: return 4; /* s32 */
+        case 4: return 4; /* Q8.23 (Android PCM_8_24_BIT, right aligned) */
+        case 5: return 4; /* f32 */
+        case 6: return 3; /* signed 24-bit packed */
+        default: return 0;
+    }
+}
+
+static float pcm_clamp_unit(float v)
+{
+    if (!isfinite(v)) return 0.0f;
+    if (v > 1.0f) return 1.0f;
+    if (v < -1.0f) return -1.0f;
+    return v;
+}
+
+static void pcm_to_f32(const uint8_t *p, size_t start, float *out,
+                       size_t count, uint32_t fmt)
+{
+    if (fmt == 1) {
+        const int16_t *q = (const int16_t *)p;
+        for (size_t i = 0; i < count; i++)
+            out[i] = (float)q[start + i] * (1.0f / 32768.0f);
+    } else if (fmt == 2) {
+        const uint8_t *q = p + start;
+        for (size_t i = 0; i < count; i++)
+            out[i] = ((float)q[i] - 128.0f) * (1.0f / 128.0f);
+    } else if (fmt == 3) {
+        const int32_t *q = (const int32_t *)p;
+        for (size_t i = 0; i < count; i++)
+            out[i] = (float)((double)q[start + i] * (1.0 / 2147483648.0));
+    } else if (fmt == 4) {
+        /* Android PCM_8_24_BIT is Q8.23 right-aligned (24 significant bits
+         * sign-extended in a 32-bit container): 1.0 == 1 << 23. */
+        const int32_t *q = (const int32_t *)p;
+        for (size_t i = 0; i < count; i++)
+            out[i] = (float)((double)q[start + i] * (1.0 / 8388608.0));
+    } else if (fmt == 5) {
+        memcpy(out, ((const float *)p) + start, count * sizeof(float));
+    } else if (fmt == 6) {
+        for (size_t i = 0; i < count; i++) {
+            const uint8_t *q = p + (start + i) * 3;
+            int32_t v = (int32_t)((uint32_t)q[0] |
+                                  ((uint32_t)q[1] << 8) |
+                                  ((uint32_t)q[2] << 16));
+            if (v & 0x800000) v |= ~0xFFFFFF;
+            out[i] = (float)((double)v * (1.0 / 8388608.0));
+        }
+    } else {
+        memset(out, 0, count * sizeof(float));
+    }
+}
+
+static int32_t pcm_round_i32(double v, int32_t lo, int32_t hi)
+{
+    if (v >= (double)hi) return hi;
+    if (v <= (double)lo) return lo;
+    return (int32_t)(v >= 0.0 ? v + 0.5 : v - 0.5);
+}
+
+static void f32_to_pcm(uint8_t *p, size_t start, const float *in,
+                       size_t count, uint32_t fmt)
+{
+    if (fmt == 1) {
+        int16_t *q = (int16_t *)p;
+        for (size_t i = 0; i < count; i++)
+            q[start + i] = (int16_t)pcm_round_i32(
+                (double)pcm_clamp_unit(in[i]) * 32768.0, -32768, 32767);
+    } else if (fmt == 2) {
+        uint8_t *q = p + start;
+        for (size_t i = 0; i < count; i++)
+            q[i] = (uint8_t)pcm_round_i32(
+                128.0 + (double)pcm_clamp_unit(in[i]) * 128.0, 0, 255);
+    } else if (fmt == 3) {
+        int32_t *q = (int32_t *)p;
+        for (size_t i = 0; i < count; i++)
+            q[start + i] = pcm_round_i32(
+                (double)pcm_clamp_unit(in[i]) * 2147483648.0,
+                INT32_MIN, INT32_MAX);
+    } else if (fmt == 4) {
+        int32_t *q = (int32_t *)p;
+        for (size_t i = 0; i < count; i++)
+            q[start + i] = pcm_round_i32(
+                (double)pcm_clamp_unit(in[i]) * 8388608.0, -8388608, 8388607);
+    } else if (fmt == 5) {
+        memcpy(((float *)p) + start, in, count * sizeof(float));
+    } else if (fmt == 6) {
+        for (size_t i = 0; i < count; i++) {
+            int32_t s = pcm_round_i32(
+                (double)pcm_clamp_unit(in[i]) * 8388608.0, -8388608, 8388607);
+            uint8_t *q = p + (start + i) * 3;
+            q[0] = (uint8_t)(s & 0xFF);
+            q[1] = (uint8_t)((s >> 8) & 0xFF);
+            q[2] = (uint8_t)((s >> 16) & 0xFF);
+        }
+    }
+}
+
+/* Generic PCM -> float DSP -> PCM adapter for overlay engines. */
+static void process_pcm_fmt(int engine, void *ctx, uint8_t *p,
+                            size_t frames, uint32_t fmt)
+{
+    float tmp[512 * 2];
+    size_t done = 0;
+    while (done < frames) {
+        size_t n = frames - done;
+        if (n > 512) n = 512;
+        size_t start = done * 2;
+        size_t count = n * 2;
+        pcm_to_f32(p, start, tmp, count, fmt);
+        if (engine == 0) myfx_process((myfx_t *)ctx, tmp, n);
+        else if (engine == 1) qqfx_process((qqfx_t *)ctx, tmp, (int)n);
+        else raws_overlay_process((raws_overlay_t *)ctx, tmp, (int)n);
+        f32_to_pcm(p, start, tmp, count, fmt);
+        done += n;
+    }
+}
+
 static void process_s16(myfx_t *fx, int16_t *p, size_t frames)
 {
     float tmp[512 * 2];
@@ -479,84 +610,12 @@ static void process_s32(myfx_t *fx, int32_t *p, size_t frames)
 
 static void process_qq_fmt(layer_slot_t *s, uint8_t *p, size_t frames)
 {
-    float tmp[512 * 2];
-    size_t done = 0;
-    while (done < frames) {
-        size_t n = frames - done;
-        if (n > 512) n = 512;
-        size_t ns = n * 2;
-        if (s->format == 5) {
-            memcpy(tmp, ((float *)p) + done * 2, ns * sizeof(float));
-        } else if (s->format == 1) {
-            const int16_t *q = (const int16_t *)p;
-            for (size_t i = 0; i < ns; i++) tmp[i] = (float)q[done * 2 + i] * (1.0f / 32768.0f);
-        } else {
-            const int32_t *q = (const int32_t *)p;
-            for (size_t i = 0; i < ns; i++) tmp[i] = (float)((double)q[done * 2 + i] * (1.0 / 2147483648.0));
-        }
-        qqfx_process((qqfx_t *)s->qq, tmp, (int)n);
-        if (s->format == 5) {
-            memcpy(((float *)p) + done * 2, tmp, ns * sizeof(float));
-        } else if (s->format == 1) {
-            int16_t *q = (int16_t *)p;
-            for (size_t i = 0; i < ns; i++) {
-                float v = tmp[i] * 32768.0f;
-                if (v > 32767.0f) v = 32767.0f;
-                if (v < -32768.0f) v = -32768.0f;
-                q[done * 2 + i] = (int16_t)(v >= 0.0f ? v + 0.5f : v - 0.5f);
-            }
-        } else {
-            int32_t *q = (int32_t *)p;
-            for (size_t i = 0; i < ns; i++) {
-                double v = (double)tmp[i] * 2147483648.0;
-                if (v > 2147483647.0) v = 2147483647.0;
-                if (v < -2147483648.0) v = -2147483648.0;
-                q[done * 2 + i] = (int32_t)(v >= 0.0 ? v + 0.5 : v - 0.5);
-            }
-        }
-        done += n;
-    }
+    process_pcm_fmt(1, s->qq, p, frames, s->format);
 }
 
 static void process_raws_fmt(layer_slot_t *s, uint8_t *p, size_t frames)
 {
-    float tmp[512 * 2];
-    size_t done = 0;
-    while (done < frames) {
-        size_t n = frames - done;
-        if (n > 512) n = 512;
-        size_t ns = n * 2;
-        if (s->format == 5) {
-            memcpy(tmp, ((float *)p) + done * 2, ns * sizeof(float));
-        } else if (s->format == 1) {
-            const int16_t *q = (const int16_t *)p;
-            for (size_t i = 0; i < ns; i++) tmp[i] = (float)q[done * 2 + i] * (1.0f / 32768.0f);
-        } else {
-            const int32_t *q = (const int32_t *)p;
-            for (size_t i = 0; i < ns; i++) tmp[i] = (float)((double)q[done * 2 + i] * (1.0 / 2147483648.0));
-        }
-        raws_overlay_process((raws_overlay_t *)s->raws, tmp, (int)n);
-        if (s->format == 5) {
-            memcpy(((float *)p) + done * 2, tmp, ns * sizeof(float));
-        } else if (s->format == 1) {
-            int16_t *q = (int16_t *)p;
-            for (size_t i = 0; i < ns; i++) {
-                float v = tmp[i] * 32768.0f;
-                if (v > 32767.0f) v = 32767.0f;
-                if (v < -32768.0f) v = -32768.0f;
-                q[done * 2 + i] = (int16_t)(v >= 0.0f ? v + 0.5f : v - 0.5f);
-            }
-        } else {
-            int32_t *q = (int32_t *)p;
-            for (size_t i = 0; i < ns; i++) {
-                double v = (double)tmp[i] * 2147483648.0;
-                if (v > 2147483647.0) v = 2147483647.0;
-                if (v < -2147483648.0) v = -2147483648.0;
-                q[done * 2 + i] = (int32_t)(v >= 0.0 ? v + 0.5 : v - 0.5);
-            }
-        }
-        done += n;
-    }
+    process_pcm_fmt(2, s->raws, p, frames, s->format);
 }
 
 static uint8_t *ensure_scratch_locked(layer_slot_t *s, size_t bytes)
@@ -573,30 +632,35 @@ static uint8_t *ensure_scratch_locked(layer_slot_t *s, size_t bytes)
 static void pcm_stat(const void *buf, size_t frames, uint32_t fmt,
                      double *peak, double *rms)
 {
-    size_t n = frames * 2;
     double s = 0.0, pk = 0.0;
-    if (!buf || n == 0) { *peak = 0; *rms = 0; return; }
+    *peak = 0.0; *rms = 0.0;
+    if (!buf || frames == 0) return;
     if (fmt == 5) {
         const float *p = (const float *)buf;
+        size_t n = frames * 2;
         for (size_t i = 0; i < n; i++) {
             double v = p[i]; if (v < 0) v = -v;
             s += v * v; if (v > pk) pk = v;
         }
-    } else if (fmt == 1) {
-        const int16_t *p = (const int16_t *)buf;
-        for (size_t i = 0; i < n; i++) {
-            double v = (double)p[i] * (1.0 / 32768.0); if (v < 0) v = -v;
+        *peak = pk;
+        *rms = sqrt(s / (double)n);
+        return;
+    }
+    float tmp[512 * 2];
+    size_t done = 0;
+    while (done < frames) {
+        size_t n = frames - done;
+        if (n > 512) n = 512;
+        size_t count = n * 2;
+        pcm_to_f32((const uint8_t *)buf, done * 2, tmp, count, fmt);
+        for (size_t i = 0; i < count; i++) {
+            double v = tmp[i]; if (v < 0) v = -v;
             s += v * v; if (v > pk) pk = v;
         }
-    } else {
-        const int32_t *p = (const int32_t *)buf;
-        for (size_t i = 0; i < n; i++) {
-            double v = (double)p[i] * (1.0 / 2147483648.0); if (v < 0) v = -v;
-            s += v * v; if (v > pk) pk = v;
-        }
+        done += n;
     }
     *peak = pk;
-    *rms = sqrt(s / (double)n);
+    *rms = sqrt(s / (double)(frames * 2));
 }
 
 static void reset_stream_engines_locked(layer_slot_t *s, uint32_t sr)
@@ -732,8 +796,10 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
                         myfx_process(s->fx, (float *)scratch, frames);
                     } else if (s->format == 1) {
                         process_s16(s->fx, (int16_t *)scratch, frames);
-                    } else {
+                    } else if (s->format == 3) {
                         process_s32(s->fx, (int32_t *)scratch, frames);
+                    } else {
+                        process_pcm_fmt(0, s->fx, scratch, frames, s->format);
                     }
                     out_buf = scratch;
                     base_out = 1;
@@ -799,6 +865,7 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
 static int qti_read_params(void *real_self, uint32_t *out_frame_size,
                            qti_stream_params_t *qp, const char **why)
 {
+    memset(qp, 0, sizeof(*qp));
     *why = "";
     uint64_t cfg_ptr = 0, fsz64 = 0;
     if (!safe_read((const char *)real_self + g_qti_cfg_off, &cfg_ptr, 8) ||
@@ -825,6 +892,15 @@ static int qti_read_params(void *real_self, uint32_t *out_frame_size,
     uint32_t sr = *(uint32_t *)(cfg + 0x08);
     uint32_t mask = *(uint32_t *)(cfg + 0x10);
     uint32_t tag = *(uint32_t *)(cfg + 0x14);
+    qp->raw_fsz = fsz64;
+
+    qp->raw_fmt_type = fmt_type;
+    qp->raw_pcm = pcm;
+    qp->raw_sr = sr;
+    qp->raw_mask = mask;
+    qp->raw_tag = tag;
+    qp->raw_eng = (uint32_t)((fmt_eng ? 4u : 0u) | (sr_eng ? 2u : 0u) |
+                             (ch_eng ? 1u : 0u));
 
     if (fmt_type != 1) { *why = "non_pcm_type"; return 0; }
     if (!fmt_eng || !sr_eng || !ch_eng) { *why = "optional_not_engaged"; return 0; }
@@ -832,11 +908,16 @@ static int qti_read_params(void *real_self, uint32_t *out_frame_size,
 
     uint32_t ch = popcount32(mask & 0x7fffffffu);
     uint32_t bps = 0, dsp_fmt = 0;
-    switch (pcm) {
-        case 1: bps = 2; dsp_fmt = 1; break; /* INT_16_BIT */
-        case 2: bps = 4; dsp_fmt = 3; break; /* INT_32_BIT */
-        case 4: bps = 4; dsp_fmt = 5; break; /* FLOAT_32_BIT */
-        default: *why = "unsupported_pcm_subtype"; return 0; /* U8 / Q8_24 / I24 packed */
+    /* The QTI PcmType table (0x4d1c8) is zero-based: 0=U8, 1=I16, 2=I32,
+     * 3=Q8_24, 4=F32, 5=I24 packed. Map to the internal DSP format IDs. */
+    static const uint8_t kPcmBps[6] = {1, 2, 4, 4, 4, 3};
+    static const uint8_t kPcmDspFmt[6] = {2, 1, 3, 4, 5, 6};
+    if (pcm >= 6) { *why = "unsupported_pcm_subtype"; return 0; }
+    bps = kPcmBps[pcm];
+    dsp_fmt = kPcmDspFmt[pcm];
+    if (pcm_bytes_per_sample(dsp_fmt) != bps) {
+        *why = "pcm_subtype_map_error";
+        return 0;
     }
     if (!rate_known(sr)) { *why = "bad_sample_rate"; return 0; }
     if (ch < 1 || ch > 8) { *why = "bad_channels"; return 0; }
@@ -866,7 +947,10 @@ static int32_t qti_transfer_process(void *real_self, void *buf, size_t frames,
     const char *why = "";
     int ok = qti_read_params(real_self, &frame_size, &qp, &why);
     size_t bytes = ok ? frames * (size_t)frame_size : 0;
-    if (ok && (frame_size == 0 || bytes / frame_size != frames)) ok = 0;
+    if (ok && (frame_size == 0 || bytes / frame_size != frames)) {
+        ok = 0;
+        why = "size_overflow";
+    }
 
     const void *out_buf = buf;
     if (ok) {
@@ -896,8 +980,13 @@ static int32_t qti_transfer_process(void *real_self, void *buf, size_t frames,
         static atomic_uint g_pt_log = 0;
         unsigned cnt = atomic_fetch_add(&g_pt_log, 1u);
         if (cnt < 8 || (cnt & 1023u) == 0) {
-            hook_log_defer(ANDROID_LOG_INFO, "QTI_PASSTHROUGH self=%p frames=%zu reason=%s cfg_off=%#x fs_off=%#x",
-                     real_self, frames, why, g_qti_cfg_off, g_qti_frame_off);
+            hook_log_defer(ANDROID_LOG_INFO,
+                     "QTI_PASSTHROUGH self=%p frames=%zu reason=%s pcm=%u fmt_type=%u "
+                     "sr=%u ch_mask=%#x tag=%u fsz=%llu eng=%u cfg_off=%#x fs_off=%#x",
+                     real_self, frames, why, qp.raw_pcm, qp.raw_fmt_type,
+                     qp.raw_sr, qp.raw_mask, qp.raw_tag,
+                     (unsigned long long)qp.raw_fsz, qp.raw_eng,
+                     g_qti_cfg_off, g_qti_frame_off);
         }
     }
 
