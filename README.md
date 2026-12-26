@@ -2,7 +2,6 @@
 
 OxyFX 是面向 ColorOS / 一加手机的可卸载全局音效模块（Magisk / KernelSU / SukiSU），通过 Audio HAL 钩子把多来源音效与自研调音接入系统播放链路。模块不写入系统分区，卸载时回滚运行时挂载和临时文件。
 
-
 ## 功能概览
 
 - 23 个自研调音预设（关闭单独作为原声直通）。
@@ -26,4 +25,3 @@ OxyFX 是面向 ColorOS / 一加手机的可卸载全局音效模块（Magisk / 
 
 - `src/raws/` 与 `src/raws_overlay.*` 中部分代码改编自 RawS-Music（Apache-2.0），保留 `third_party/RawS-Music/LICENSE` 与 `NOTICE`。
 - AOSP AIDL/FMQ 层按 Apache-2.0 使用，许可见 `third_party/AOSP/LICENSE`。
-- QQ 音乐/腾讯 SuperSound3 的二进制、音效数据和番茄音乐数据不属于 OxyFX 的开源许可范围；公开仓库不含这些数据（`.gitignore` 已排除，构建时可选从本地私有文件读取），详见 `开源声明.md`。
