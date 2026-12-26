@@ -11,6 +11,16 @@ OxyFX 是面向 ColorOS / 一加手机的可卸载全局音效模块（Magisk / 
 - SukiSU WebUI：预设热切换、收藏置顶、搜索、隐藏管理、壁纸/裁剪、流光轮廓、音效详情与音频效果调节。
 - 中文界面，默认纯黑 + 琉璃质感；界面和脚本与平台分支相互独立。
 
+## 临时 root 使用
+
+模块刷入并拿到临时 root 后：
+
+1. 打开 OxyFX WebUI，进入「QQ音乐音效」页，拉到底部点「重新激活（临时 root，会短暂断音）」。
+2. 等待提示“激活成功”后重新播放音乐即可。
+3. 也可以在 root 终端执行 `su -c 'sh /data/adb/modules/oxyfx/oxyfx.sh activate'`。
+
+每次重启或临时 root 失效后，重新获取 root 再执行一次即可，不需要重刷模块。
+
 ## 目录结构
 
 - `aidl/`：天玑 AIDL 效果前端、`OxyFxHalHook.cpp`、骁龙 `OxyFxQtiHook.cpp`、QQ 引擎封装。
