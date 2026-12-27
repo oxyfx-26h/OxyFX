@@ -4,6 +4,15 @@ OxyFX 是面向 ColorOS / 一加手机的可卸载全局音效模块（Magisk / 
 
 隐私与安全：[隐私政策](PRIVACY.md) · [安全策略](SECURITY.md)
 
+## 下载与版本选择
+
+前往 [Releases](https://github.com/oxyfx-26h/OxyFX/releases) 下载对应安装包：
+
+- **天玑 / 联发科**：下载文件名带 `mtk` 的 zip（如 `oxyfx-<版本>-mtk.zip`）
+- **骁龙 / 高通**：下载文件名带 `qti` 的 zip（如 `oxyfx-<版本>-qti.zip`）
+
+在手机「设置 → 关于手机 → 处理器」确认平台；天玑版与骁龙版不要混刷。
+
 ## 功能概览
 
 - 23 个自研调音预设（关闭单独作为原声直通）。
