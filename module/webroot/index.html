@@ -4007,7 +4007,9 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       parts.push(String(await q("cat " + MOD + "/preset.conf")).trim());
     }
     var text = parts.join("\n");
-    if (text.length > 380000) text = text.slice(0, 380000) + "\n\n[日志超过 380000 字符已截断]";
+    if (text.length > 380000) {
+      text = text.slice(0, 120000) + "\n\n[日志超过 380000 字符，已省略中间部分；前半段与末尾完整保留]\n\n" + text.slice(-250000);
+    }
     return text;
   }
   function syncFbButton() {
