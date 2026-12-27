@@ -21,6 +21,11 @@ for f in /odm/etc/audio_effects_config.xml /vendor/etc/audio_effects_config.xml 
         umount "$f" 2>/dev/null
     fi
 done
+# Also unmount config files discovered at arbitrary OEM paths (field 5 is mount point,
+# field 4 contains the bind source path under $MODDIR/work/).
+for f in $(grep -F "$MODDIR/work/" /proc/self/mountinfo 2>/dev/null | awk '{print $5}'); do
+    umount "$f" 2>/dev/null
+done
 # Remove every module runtime / legacy / pending-update file outside the module directory.
 rm -f /data/vendor/audiohal/oxyfx_preset /data/vendor/audiohal/oxyfx_bypass /data/vendor/audiohal/oxyfx_raws /data/vendor/audiohal/oxyfx_raws_ir.wav /data/vendor/audiohal/raws_ir.wav /data/vendor/audiohal/oxyfx_hook.log /data/vendor/audiohal/oxyfx_hook_status /data/vendor/audiohal/oxyfx_aidl.log
 rm -f /data/misc/audio/oxyfx_preset /data/misc/audio/oxyfx_raws /data/misc/audio/oxyfx_raws_ir.wav /data/misc/audio/raws_ir.wav /data/misc/audio/oxyfx_aidl.log /data/misc/audio/oxyfx_hook.log /data/misc/audio/oxyfx_hook_status /data/local/tmp/oxyfx_aidl.log /data/local/tmp/oxyfx_update.zip /data/local/tmp/oxyfx_update.log /data/vendor/audio/oxyfx_aidl.log

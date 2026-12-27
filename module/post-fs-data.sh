@@ -195,16 +195,30 @@ else
 fi
 
 # ------------------------------------------------- AIDL effects config
-# The MTK effect HAL builds its config path as <dir>/audio_effects_config.xml
-# and probes these dirs in order: /odm/etc/audio, /vendor/etc,
-# /my_product/etc, /system/etc (disassembled from
-# android.hardware.audio.effect.aidl-impl-mediatek.so createIEffectMTK).
-# ROM has /vendor/etc/audio_effects_config.xml but NOT
-# /odm/etc/audio/audio_effects_config.xml, so /vendor/etc is the one actually
-# read by the HAL. Patch every existing candidate plus the legacy
-# /odm/etc/audio_effects_config.xml path.
+# The MTK effect HAL builds its config path as <dir>/audio_effects_config.xml.
+# Keep the proven PMB110 paths first, then discover the real file on other
+# ColorOS/MTK layouts (for example older OPPO devices upgraded to ColorOS 17).
+discover_aidl_configs() {
+    for _f in /odm/etc/audio/audio_effects_config.xml \
+              /vendor/etc/audio_effects_config.xml \
+              /my_product/etc/audio_effects_config.xml \
+              /system/etc/audio_effects_config.xml \
+              /odm/etc/audio_effects_config.xml; do
+        [ -f "$_f" ] && printf '%s\n' "$_f"
+    done
+    for _d in /odm /vendor /my_product /my_heytap /system_ext /product /system/etc /system/product/etc; do
+        [ -d "$_d" ] || continue
+        find "$_d" -maxdepth 4 \( -type f -o -type l \) -name 'audio_effects_config.xml' 2>/dev/null
+    done
+}
+# Deduplicate and keep a manifest for activation/status/WebUI and uninstall.
+CFG_LIST=$(discover_aidl_configs | awk '!seen[$0]++' | tr '\n' ' ')
+: > "$WORK/aidl_cfgs.list" 2>/dev/null
+if [ -n "$CFG_LIST" ]; then
+    for _f in $CFG_LIST; do printf '%s\n' "$_f"; done > "$WORK/aidl_cfgs.list" 2>/dev/null
+    echo "aidl configs discovered: $CFG_LIST" >> "$LOG"
+fi
 patched_any=0
-CFG_LIST="/odm/etc/audio/audio_effects_config.xml /vendor/etc/audio_effects_config.xml /my_product/etc/audio_effects_config.xml /system/etc/audio_effects_config.xml /odm/etc/audio_effects_config.xml"
 for CFG in $CFG_LIST; do
     [ -f "$CFG" ] || continue
     if mount 2>/dev/null | grep -q " $CFG " && grep -q 'library="oxyfx_aidl"' "$CFG" 2>/dev/null; then

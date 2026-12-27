@@ -16,6 +16,25 @@ FQNAMES="智能音效 超重低音 立体音界 清澈人声 人声增强 震撼
 RAWS_DEFAULT="OXYRAWS1,en=0,peq=0,geq=0,lim=0,bass=0,bg=0,bf=100,tre=0,tg=0,tf=8000,gai=0,gdb=0,ppre=0,gpre=0,peqn=10,geqn=10,peqf=0:31.5:0:1.414:0~0:63:0:1.414:0~0:125:0:1.414:0~0:250:0:1.414:0~0:500:0:1.414:0~0:1000:0:1.414:0~0:2000:0:1.414:0~0:4000:0:1.414:0~0:8000:0:1.414:0~0:16000:0:1.414:0,geqg=0:0:0:0:0:0:0:0:0:0,lc=0,lca=35.0,lcb=0.000,adlc=0,adls=100.0,adlr=0.0,adllf=122,adllg=10.00,adlhf=8000,adlhg=4.00,adlhr=2.00"
 
 QQIDX="$MODDIR/system/vendor/lib64/soundfx/qq/index.tsv"
+# Paths discovered by post-fs-data.sh; fall back to the original fixed paths
+# for an old manifest (or before the first activation after upgrade).
+_aidl_cfg_paths() {
+    _root="${1:-/proc/1/root}"
+    _man="$MODDIR/work/aidl_cfgs.list"
+    if [ -s "$_man" ]; then
+        while IFS= read -r _p; do
+            case "$_p" in
+                /odm/*|/vendor/*|/my_product/*|/my_heytap/*|/system/*|/system_ext/*|/product/*) ;;
+                *) continue ;;
+            esac
+            [ -f "$_root$_p" ] && printf '%s\n' "$_root$_p"
+        done < "$_man"
+    else
+        for _p in /vendor/etc/audio_effects_config.xml /odm/etc/audio_effects_config.xml /odm/etc/audio/audio_effects_config.xml /my_product/etc/audio_effects_config.xml /system/etc/audio_effects_config.xml; do
+            [ -f "$_root$_p" ] && printf '%s\n' "$_root$_p"
+        done
+    fi
+}
 case "$1" in
 list)
     i=0
@@ -46,6 +65,14 @@ list-qq)
 webinfo)
     _p(){ tr '\n' '\035' | tr -d '\r'; }
     _f(){ printf '\034%s\034' "$1"; shift; "$@" 2>/dev/null | _p; }
+    _cfg_n=0
+    _cfg_hits=""
+    for _cf in $(_aidl_cfg_paths /proc/1/root); do
+        if grep -q 'oxyfx_aidl' "$_cf" 2>/dev/null; then
+            _cfg_n=$((_cfg_n + 1))
+            _cfg_hits="$_cfg_hits ${_cf#/proc/1/root}"
+        fi
+    done
     printf 'OXYWEB1'
     _f ACT cat "$DST"
     _f CONF tail -n 1 "$MODDIR/preset.conf"
@@ -61,6 +88,9 @@ webinfo)
     _f ODM_X grep -c oxyfx /proc/1/root/odm/etc/audio_effects.xml
     _f FW_V grep -c oxyfx /proc/1/root/vendor/etc/audio_effects.xml
     _f FW_S grep -c oxyfx /proc/1/root/system/etc/audio_effects.xml
+    _f CFG_N printf '%s' "$_cfg_n"
+    _f CFG_HITS printf '%s' "$_cfg_hits"
+    _f CFG_FOUND cat "$MODDIR/work/aidl_cfgs.list"
     _f AF_L grep -c . /data/vendor/audiohal/oxyfx_hook.log
     _f AMNT grep -c ' /vendor/lib64/soundfx ' /proc/1/mountinfo
     _f ACTLOG tail -n 20 "$MODDIR/work/activate.log"
@@ -134,7 +164,7 @@ activate)
         _xml_pat='oxyfx_qti'
     else
         _fx_lib=/proc/1/root/vendor/lib64/soundfx/libmyfx_aidl.so
-        _xml_list="/proc/1/root/vendor/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio/audio_effects_config.xml /proc/1/root/my_product/etc/audio_effects_config.xml /proc/1/root/system/etc/audio_effects_config.xml"
+        _xml_list=$(_aidl_cfg_paths /proc/1/root)
         _xml_pat='oxyfx_aidl'
     fi
     _fx_mnt=0
@@ -209,7 +239,7 @@ status)
         echo "soundfx mount (init): NOT mounted"
     fi
     _st_xml=0
-    for _xf in /proc/1/root/vendor/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio/audio_effects_config.xml /proc/1/root/my_product/etc/audio_effects_config.xml /proc/1/root/system/etc/audio_effects_config.xml; do
+    for _xf in $(_aidl_cfg_paths /proc/1/root); do
         if [ -f "$_xf" ] && grep -q oxyfx_aidl "$_xf" 2>/dev/null; then _st_xml=1; break; fi
     done
     if [ "$_st_mnt" = "1" ] && [ "$_st_xml" = "1" ]; then
@@ -219,8 +249,10 @@ status)
     fi
     echo "== libs (init root) =="
     ls -lZ /proc/1/root/vendor/lib64/soundfx/libmyfx_aidl.so 2>&1 | sed 's/^ls:.*/NOT visible/'
+    echo "== discovered aidl configs =="
+    if [ -s "$MODDIR/work/aidl_cfgs.list" ]; then cat "$MODDIR/work/aidl_cfgs.list"; else echo "(none)"; fi
     echo "== aidl config binding (init root) =="
-    for f in /proc/1/root/vendor/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio/audio_effects_config.xml /proc/1/root/my_product/etc/audio_effects_config.xml /proc/1/root/system/etc/audio_effects_config.xml; do
+    for f in $(_aidl_cfg_paths /proc/1/root); do
         [ -f "$f" ] || continue
         if grep -q 'oxyfx_aidl' "$f" 2>/dev/null; then
             echo "--- $f (PATCHED)"; grep -n 'oxyfx_aidl' "$f" 2>/dev/null | head -5

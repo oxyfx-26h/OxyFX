@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0e1016">
 <link rel="stylesheet" type="text/css" href="/internal/insets.css" />
@@ -332,6 +332,7 @@ input[type=range].rr,input[type=range].rs-range{width:100%;accent-color:var(--bl
 .hide{display:none!important}
 
 /* 在线更新 / 意见反馈 */
+#updateCard[hidden],#updateTitle[hidden],#updateBox[hidden],#updateCheckBtn[hidden]{display:none!important}
 .syscard{margin-top:10px!important;padding:14px 14px 13px!important;border-radius:24px!important;text-align:left!important}
 .sys-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sys-title{font-size:15px;font-weight:750;color:#ffffff;letter-spacing:.2px}
@@ -346,8 +347,11 @@ input[type=range].rr,input[type=range].rs-range{width:100%;accent-color:var(--bl
 .upd-line span{font-size:11px;color:rgba(245,245,248,.62)}
 .upd-notes{margin-top:6px;padding:9px 10px;border-radius:12px;background:rgba(0,0,0,.24);color:rgba(255,255,255,.82);font-size:11.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto}
 .upd-status,.fb-status{margin-top:8px;font-size:11.5px;color:rgba(245,245,248,.7);line-height:1.5;white-space:pre-wrap;word-break:break-word}
-.fb-input{display:block;width:100%!important;box-sizing:border-box!important;margin-top:8px!important;padding:9px 10px!important;border-radius:12px!important;border:1px solid rgba(255,255,255,.2)!important;background:rgba(0,0,0,.24)!important;color:#ffffff!important;font:inherit!important;font-size:12px!important;outline:0!important}
-textarea.fb-input{min-height:82px;resize:vertical}
+.fb-input{display:block;width:100%!important;box-sizing:border-box!important;margin-top:8px!important;padding:10px 11px!important;border-radius:12px!important;border:1px solid rgba(255,255,255,.2)!important;background:rgba(0,0,0,.24)!important;color:#ffffff!important;font:inherit!important;font-size:16px!important;line-height:1.45!important;outline:0!important;-webkit-user-select:text;user-select:text;caret-color:#fff}
+textarea.fb-input{min-height:96px;resize:none!important}
+html.oxy-kb .wall-layer{will-change:auto!important;transition:none!important}
+html.oxy-kb *,html.oxy-kb *::before,html.oxy-kb *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+html.oxy-kb .glass,html.oxy-kb .syscard,html.oxy-kb .fb-input,html.oxy-kb textarea,html.oxy-kb input{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .fb-input::placeholder{color:rgba(255,255,255,.38)!important}
 .fb-check{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:12px;color:rgba(255,255,255,.86);line-height:1.45}
 .fb-check input{width:16px!important;height:16px!important;margin:1px 0 0!important;flex:none}
@@ -1667,7 +1671,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <button class="brand-btn" id="btnAbout" type="button" aria-label="关于" title="关于">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></svg>
       </button>
-      <span class="ver" id="ver">v1.0.26</span>
+      <span class="ver" id="ver">v1.0.27</span>
     </div>
   </header>
 
@@ -1815,13 +1819,13 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     <pre id="diag">等待诊断…</pre>
   </details>
   <div class="foot">音效由系统音频底层直接处理<br>可与系统音效同时使用 · 不修改系统分区 · 无需重启音频服务
-    <div class="foot-links"><button class="foot-link" id="footTheme" type="button">个性化</button><span>·</span><button class="foot-link" id="footAbout" type="button">关于 OxyFX</button></div>
+    <div class="foot-links"><button class="foot-link" id="footUpdate" type="button">检查更新</button><span>·</span><button class="foot-link" id="footTheme" type="button">个性化</button><span>·</span><button class="foot-link" id="footAbout" type="button">关于 OxyFX</button></div>
   </div>
 
-  <section class="syscard glass" id="updateCard" aria-label="在线更新">
+  <section class="syscard glass" id="updateCard" aria-label="在线更新" hidden>
     <div class="sys-head">
-      <div><div class="sys-title">在线更新</div><div class="sys-sub" id="updateSub">检查 OxyFX 新版本</div></div>
-      <button class="sys-btn" id="updateCheckBtn" type="button">检查更新</button>
+      <div><div class="sys-title" id="updateTitle">发现新版本</div><div class="sys-sub" id="updateSub"></div></div>
+      <button class="sys-btn" id="updateCheckBtn" type="button" hidden>重新检查</button>
     </div>
     <div class="upd-box" id="updateBox" hidden>
       <div class="upd-line"><b id="updateVer"></b><span id="updateMeta"></span></div>
@@ -1836,9 +1840,10 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div><div class="sys-title">意见反馈</div><div class="sys-sub">遇到问题或想要新功能，直接告诉我</div></div>
     </div>
     <textarea class="fb-input" id="fbMessage" maxlength="4000" placeholder="请描述遇到的问题或建议（必填）"></textarea>
-    <input class="fb-input" id="fbContact" maxlength="120" placeholder="联系方式（可选，QQ / 邮箱）">
-    <label class="fb-check"><input type="checkbox" id="fbIncludeLogs"><span>附带诊断日志（可选，默认不上传）</span></label>
-    <div class="fb-tip" id="fbLogTip">不勾选时只上传反馈文字与机型/系统/版本摘要，不上传 hook.log、preset.conf 等诊断日志；勾选后会在本机读取这些日志，随反馈上传到作者后台。</div>
+    <input class="fb-input" id="fbContact" maxlength="120" aria-label="联系方式（推荐填写，QQ / 邮箱，方便单独适配）" placeholder="推荐填写 QQ / 邮箱，方便单独适配（选填）">
+    <div class="fb-tip">推荐留下联系方式，遇到机型兼容问题时可单独联系你适配；不填也不影响提交。</div>
+    <label class="fb-check"><input type="checkbox" id="fbIncludeLogs"><span>附带完整诊断日志（推荐，一次上传即可排查；默认不上传）</span></label>
+    <div class="fb-tip" id="fbLogTip">不勾选时只上传反馈文字与机型/系统/版本摘要；勾选后会在本机运行只读诊断，把设备、模块、挂载、全部音频 XML、HAL 进程、运行日志等随反馈上传，不上传个人文件。</div>
     <div class="fb-tip" id="fbQuotaTip">滑到反馈区时自动检查今日额度。</div>
     <div class="fb-tip" id="fbTurnstileWrap" hidden><div id="fbTurnstile"></div></div>
     <button class="sys-primary" id="fbSubmitBtn" type="button">提交反馈（不附带日志）</button>
@@ -1938,11 +1943,12 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div>
         <h2>OxyFX</h2>
         <p>启程所需，皆在手边</p>
-        <div class="about-badges"><span id="aboutVer">v1.0.26</span><span id="aboutArch">天玑</span></div>
+        <div class="about-badges"><span id="aboutVer">v1.0.27</span><span id="aboutArch">天玑</span></div>
       </div>
     </div>
     <div class="about-card">
       <div class="about-row"><span>当前音效</span><b id="aboutCur">—</b></div>
+      <div class="about-row"><span>本机用户 ID</span><b id="aboutUid">—</b></div>
       <div class="about-link"><span>开源许可</span><b>Apache License 2.0</b></div>
       <a class="about-link" id="aboutRepo" href="https://github.com/oxyfx-26h/OxyFX" target="_blank" rel="noopener noreferrer"><span>开源地址</span><b>github.com/oxyfx-26h/OxyFX ›</b></a>
       <button class="about-link" id="aboutFeedback" type="button"><span>意见反馈</span><b>反馈问题与建议 ›</b></button>
@@ -3730,7 +3736,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     });
     var pcancel=document.getElementById("rsPickerCancel"); if(pcancel) pcancel.addEventListener("click",rsClosePicker);
     document.addEventListener("keydown",function(e){ if(e.key==="Escape"){ var m=document.getElementById("rsPickerMask"); if(m&&m.classList.contains("on")) rsClosePicker(); } });
-    window.addEventListener("resize",function(){ clearTimeout(window.__rsResizeT); window.__rsResizeT=setTimeout(function(){ rDrawCanvases(); },120); });
+    window.addEventListener("resize",function(){ if(document.documentElement.classList.contains("oxy-kb")) return; clearTimeout(window.__rsResizeT); window.__rsResizeT=setTimeout(function(){ rDrawCanvases(); },120); });
   }
   rsBindEvents();
   setInterval(function(){
@@ -3748,6 +3754,30 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   var CUR_CODE = 0;
   var updateInfo = null;
   var updateBusy = false;
+  var lastHookOn = false;
+  var lastBuffers = 0;
+  var OXYFX_UID_KEY = "oxyfx_uid_v1";
+  var OXYFX_UID = "";
+  function oxyfxGetUid(){
+    if (OXYFX_UID) return OXYFX_UID;
+    var v = "";
+    try { v = localStorage.getItem(OXYFX_UID_KEY) || ""; } catch(e) {}
+    if (!/^[A-Za-z0-9_-]{12,48}$/.test(v)) {
+      var s = "";
+      try {
+        var b = new Uint8Array(12);
+        if (!window.crypto || !window.crypto.getRandomValues) throw new Error("no_rng");
+        window.crypto.getRandomValues(b);
+        for (var i = 0; i < b.length; i++) s += ("0" + b[i].toString(16)).slice(-2);
+        v = "u" + s;
+      } catch(e) {
+        v = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      }
+      try { localStorage.setItem(OXYFX_UID_KEY, v); } catch(e) {}
+    }
+    OXYFX_UID = v;
+    return v;
+  }
   var fbBusy = false;
   var fbQuota = null, fbTurnstileToken = "", fbTurnstileWidget = null, fbTurnstileSiteKey = "", fbTsLoading = null;
   var OXYFX_SIGN_PUBKEY = {"kty":"EC","x":"ANZuNHn4H7nNL5okIXCPzSchIzHwXMTYSNGVLsjp-78","y":"dXRF3oqtc5sq2o_qxTaCd0AMlQlWRp3ofqooQSJ_5uM","crv":"P-256"};
@@ -3800,7 +3830,15 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     } catch (e) {}
   }
   async function fetchLatest() {
-    var res = await fetch(UPDATE_API + "/update.json?channel=" + encodeURIComponent(UPDATE_CHANNEL) + "&t=" + Date.now(), { cache: "no-store" });
+    var uid = oxyfxGetUid();
+    var qs = "channel=" + encodeURIComponent(UPDATE_CHANNEL) +
+      "&uid=" + encodeURIComponent(uid) +
+      "&v=" + encodeURIComponent(CUR_VER || "") +
+      "&vc=" + encodeURIComponent(String(CUR_CODE || 0)) +
+      "&hook=" + (lastHookOn ? "1" : "0") +
+      "&buf=" + encodeURIComponent(String(lastBuffers || 0)) +
+      "&t=" + Date.now();
+    var res = await fetch(UPDATE_API + "/update.json?" + qs, { cache: "no-store" });
     var data = null;
     try { data = await res.json(); } catch (e) {}
     if (res.status === 404 && data && data.error === "no_update") return null;
@@ -3816,30 +3854,29 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   async function checkUpdate(silent) {
     if (updateBusy) return;
     updateBusy = true;
-    var btn = document.getElementById("updateCheckBtn");
+    var card = document.getElementById("updateCard");
+    var title = document.getElementById("updateTitle");
     var sub = document.getElementById("updateSub");
     var box = document.getElementById("updateBox");
+    var btn = document.getElementById("updateCheckBtn");
     if (btn) btn.disabled = true;
-    if (sub) sub.textContent = "正在检查更新…";
     try {
       if (!CUR_VER || !CUR_CODE) await ensureCurVersion();
       var info = await fetchLatest();
-      /* 版本号固定为 1.0.26，以版本字符串完全一致判断“已是最新” */
       var sameAsLatest = !!(info && CUR_VER && info.version && verCmp(CUR_VER, info.version) === 0);
-      if (!info) {
+      var hasNew = !!(info && !sameAsLatest && (verCmp(CUR_VER, info.version) < 0 || Number(info.versionCode || 0) > Number(CUR_CODE || 0)));
+      if (!hasNew) {
         updateInfo = null;
         if (box) box.hidden = true;
-        if (sub) sub.textContent = "暂时没有发布更新";
-        if (!silent) nativeToast("暂时没有可用更新");
-      } else if (sameAsLatest) {
-        updateInfo = null;
-        if (box) box.hidden = true;
-        if (sub) sub.textContent = "当前已是最新版本（" + (CUR_VER || info.version) + "）";
-        if (!silent) nativeToast("当前已是最新版本");
+        if (card) card.hidden = true;
+        if (sub) sub.textContent = "";
+        if (!silent) nativeToast(info ? ("当前已是最新版本（" + (CUR_VER || info.version) + "）") : "暂时没有可用更新");
       } else {
         updateInfo = info;
+        if (card) card.hidden = false;
         if (box) box.hidden = false;
-        if (sub) sub.textContent = "发现新版本 " + info.version;
+        if (title) title.textContent = "发现新版本 " + info.version;
+        if (sub) sub.textContent = "当前 " + (CUR_VER || "未知") + " → 新版本 " + info.version;
         var verEl = document.getElementById("updateVer");
         if (verEl) verEl.textContent = info.version;
         var metaEl = document.getElementById("updateMeta");
@@ -3853,12 +3890,16 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
           notesEl.hidden = !info.notes;
         }
         setUpdateStatus("");
-        if (!silent) nativeToast("发现新版本：" + info.version);
+        if (!silent) {
+          nativeToast("发现新版本：" + info.version);
+          if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e) {} }
+        }
       }
     } catch (e) {
       updateInfo = null;
       if (box) box.hidden = true;
-      if (sub) sub.textContent = "检查失败：" + errText(e);
+      if (card) card.hidden = true;
+      if (sub) sub.textContent = "";
       if (!silent) nativeToast("检查更新失败：" + errText(e));
     } finally {
       updateBusy = false;
@@ -3934,6 +3975,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     parts.push("时间: " + new Date().toISOString());
     parts.push("模块版本: " + (CUR_VER || "未知") + " (versionCode " + (CUR_CODE || "未知") + ")");
     parts.push("更新通道: " + (UPDATE_CHANNEL === "qti" ? "骁龙" : "天玑"));
+    parts.push("用户 ID: " + oxyfxGetUid());
     parts.push("UA: " + (navigator.userAgent || ""));
     var model = one(await q("getprop ro.product.model"));
     var brand = one(await q("getprop ro.product.brand"));
@@ -3948,18 +3990,25 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     parts.push("== WebUI 诊断面板 ==");
     parts.push(String(diagEl && diagEl.textContent || "").trim());
     parts.push("");
-    parts.push("== module.prop ==");
-    parts.push(String(await q("cat " + MOD + "/module.prop")).trim());
-    parts.push("");
-    parts.push("== hook_status ==");
-    parts.push(String(await q("cat /data/vendor/audiohal/oxyfx_hook_status")).trim());
-    parts.push("");
-    parts.push("== hook.log 最近 80 行 ==");
-    parts.push(String(await q("tail -n 80 /data/vendor/audiohal/oxyfx_hook.log")).trim());
-    parts.push("");
-    parts.push("== preset.conf ==");
-    parts.push(String(await q("cat " + MOD + "/preset.conf")).trim());
-    return parts.join("\n").slice(0, 350000);
+    parts.push("== diag.sh 完整诊断（只读：系统/模块/库/挂载/XML/HAL/日志）==");
+    var diagOut = "";
+    try { diagOut = String(await q("sh " + MOD + "/diag.sh")).trim(); } catch(e) { diagOut = "diag.sh 执行异常: " + (e && e.message ? e.message : e); }
+    if (diagOut) {
+      parts.push(diagOut);
+    } else {
+      parts.push("(diag.sh 无输出；使用简要诊断回退)");
+      parts.push("== module.prop ==");
+      parts.push(String(await q("cat " + MOD + "/module.prop")).trim());
+      parts.push("== hook_status ==");
+      parts.push(String(await q("cat /data/vendor/audiohal/oxyfx_hook_status")).trim());
+      parts.push("== hook.log 最近 160 行 ==");
+      parts.push(String(await q("tail -n 160 /data/vendor/audiohal/oxyfx_hook.log")).trim());
+      parts.push("== preset.conf ==");
+      parts.push(String(await q("cat " + MOD + "/preset.conf")).trim());
+    }
+    var text = parts.join("\n");
+    if (text.length > 380000) text = text.slice(0, 380000) + "\n\n[日志超过 380000 字符已截断]";
+    return text;
   }
   function syncFbButton() {
     var chk = document.getElementById("fbIncludeLogs");
@@ -3967,7 +4016,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var tip = document.getElementById("fbLogTip");
     var on = !!(chk && chk.checked);
     if (btn && !fbBusy) btn.textContent = on ? "提交反馈（附带日志）" : "提交反馈（不附带日志）";
-    if (tip) tip.textContent = on ? "已选择附带诊断日志：将随反馈上传设备信息、模块状态、hook.log 和 preset.conf 到作者后台。" : "不勾选时只上传反馈文字与机型/系统/版本摘要，不上传诊断日志。";
+    if (tip) tip.textContent = on ? "已选择附带完整诊断日志：提交时会运行本机只读诊断并上传设备、模块、挂载、音频 XML、HAL 进程与日志（不上传个人文件）；同时附带本机随机用户 ID。" : "不勾选时只上传反馈文字与机型/系统/版本摘要，不上传诊断日志。";
   }
   function loadTurnstileScript(){
     if (window.turnstile) return Promise.resolve();
@@ -4084,7 +4133,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       deviceParts.push("OxyFX " + (CUR_VER || "?") + " (" + (CUR_CODE || "?") + ")");
       var device = deviceParts.join(" · ").slice(0, 600);
       var logs = include ? await collectFeedbackLogs() : "";
-      var payload = { message: msg.slice(0, 4000), contact: contact, device: device, includeLogs: include };
+      var payload = { message: msg.slice(0, 4000), contact: contact, uid: oxyfxGetUid(), device: device, includeLogs: include };
       if (include) payload.logs = logs;
       if (quota.verify === "turnstile") {
         payload.turnstileToken = fbTurnstileToken;
@@ -4155,6 +4204,19 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   function bindSysUi() {
     var ub = document.getElementById("updateCheckBtn");
     if (ub) ub.addEventListener("click", function(){ checkUpdate(false); });
+    var fu = document.getElementById("footUpdate");
+    if (fu) fu.addEventListener("click", function(){ checkUpdate(false); });
+    var fbMsg = document.getElementById("fbMessage");
+    var fbCon = document.getElementById("fbContact");
+    var kbTimer = 0;
+    function kbFocusOn(){ clearTimeout(kbTimer); document.documentElement.classList.add("oxy-kb"); }
+    function kbFocusOff(){ clearTimeout(kbTimer); kbTimer = setTimeout(function(){ document.documentElement.classList.remove("oxy-kb"); }, 220); }
+    [fbMsg, fbCon].forEach(function(el){
+      if (!el) return;
+      el.addEventListener("focus", kbFocusOn);
+      el.addEventListener("blur", kbFocusOff);
+    });
+    document.addEventListener("visibilitychange", function(){ if (document.hidden) document.documentElement.classList.remove("oxy-kb"); });
     var ib = document.getElementById("updateInstallBtn");
     if (ib) ib.addEventListener("click", installUpdate);
     var chk = document.getElementById("fbIncludeLogs");
@@ -4218,6 +4280,10 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var vndC  = intOf(f.VND_C);
     var odmC  = intOf(f.ODM_C);
     var odmX  = intOf(f.ODM_X);
+    var cfgNField = f.CFG_N;
+    var cfgN  = (cfgNField !== undefined && String(cfgNField).trim() !== "") ? intOf(cfgNField) : (vndC + odmC + odmX);
+    var cfgHits = String(f.CFG_HITS || "").trim();
+    var cfgFound = String(f.CFG_FOUND || "").replace(/\s+/g, " ").trim();
     var fwV   = intOf(f.FW_V);
     var fwS   = intOf(f.FW_S);
     var afL   = intOf(f.AF_L);
@@ -4237,6 +4303,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var hookOn = st.hook === "1";
     var installed = st.installed === "1";
     var buffers = parseInt(st.buffers || "0", 10) || 0;
+    lastHookOn = hookOn;
+    lastBuffers = buffers;
     var frames  = parseInt(st.frames || "0", 10) || 0;
     var sr      = parseInt(st.sample_rate || "0", 10) || 0;
     var fmt     = parseInt(st.format || "0", 10) || 0;
@@ -4244,7 +4312,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     rsSetRawGr(parseFloat(st.raw_gr || "0"));
 
     document.body.classList.toggle("paused", !(hookOn && buffers > 0));
-    var vv = ver ? ver.replace("version=", "") : "v1.0.26";
+    var vv = ver ? ver.replace("version=", "") : "v1.0.27";
     CUR_VER = vv.indexOf("v") === 0 ? vv : ("v" + vv);
     CUR_CODE = vcode || 0;
     document.getElementById("ver").textContent = CUR_VER;
@@ -4272,7 +4340,6 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       setTile("tilePcm", "", "等待播放", "播放后自动识别当前音质", "stPcmSub");
     }
 
-    var cfgN = vndC + odmC + odmX;
     var biz = fwV + fwS;
     if (fxMounted && libA && cfgN > 0 && biz === 0) {
       setTile("tileCfg", "ok", "配置已就绪",
@@ -4296,12 +4363,13 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 
     var extra = [];
     if (dis) extra.push("⚠ 模块已被禁用（存在 disable 文件）");
+    extra.push("本机用户 ID=" + oxyfxGetUid() + "（随机生成，仅用于去重统计）");
     extra.push("桥=" + ST.api + " · UID=" + ST.uid + (ST.dom ? " · 域=" + ST.dom : "") +
       " · 模块=" + (ver || "未知") + " · 库=" + (libA ? "在位" : "缺失"));
     extra.push("预设文件 ACT=" + (act || "空") + " CONF=" + (conf || "空"));
     extra.push("音频效果 RAW=" + (R.en ? "on" : "off") + " PEQ=" + (R.peq_en ? 1 : 0) + " GEQ=" + (R.geq_on ? 1 : 0) +
       " 段=" + R.peqf.length + "/" + R.geqg.length + " raw_gr=" + rFmt(rawGrDb, 2) + " 状态=" + (st.raws || "0"));
-    extra.push("全局挂载 /vendor/lib64/soundfx=" + (fxMounted ? "已挂载" : "未挂载") + "（mountinfo=" + fxMnt + "） · 配置命中 VND_C=" + vndC + " ODM_C=" + odmC + " ODM_X=" + odmX + " FW_V=" + fwV + "（应为0） FW_S=" + fwS + "（应为0）" +
+    extra.push("全局挂载 /vendor/lib64/soundfx=" + (fxMounted ? "已挂载" : "未挂载") + "（mountinfo=" + fxMnt + "） · 配置命中 " + cfgN + " 项" + (cfgHits ? "（" + cfgHits.replace(/\s+/g, " ") + "）" : (cfgFound ? "（已发现：" + cfgFound + "）" : "")) + " · FW_V=" + fwV + "（应为0） FW_S=" + fwS + "（应为0）" +
       " · hook日志行数=" + afL + " · hook状态=" + (stTxt.trim() || "空"));
     if (hlog.trim()) extra.push("hook.log:\n" + hlog.trim());
     if (actLog.trim()) extra.push("activate.log:\n" + actLog.trim());
@@ -4770,6 +4838,9 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     document.addEventListener("focusout", function(){ setTimeout(function(){ try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {} }, 120); });
   } catch(e) {}
 
+  try { oxyfxGetUid(); } catch(e) {}
+  var _aboutUidEl = document.getElementById("aboutUid");
+  if (_aboutUidEl) _aboutUidEl.textContent = oxyfxGetUid();
   var _cachedAct = "";
   try { _cachedAct = localStorage.getItem("oxy_last_active") || ""; } catch(e) {}
   if (!(_cachedAct === "off" || PRESETS.some(function(p){ return p[0] === _cachedAct; }) || FQMAP[_cachedAct])) _cachedAct = "vocal";
