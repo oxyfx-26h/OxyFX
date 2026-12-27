@@ -409,60 +409,86 @@ elif [ -e "$RAWIRDST" ]; then
     chcon_adir "$RAWIRDST"
 fi
 
-# 2. Mirror /vendor/lib64/soundfx so libSuperSound3.so, qq/*.aep and libmyfx_qti.so
-#    live in one directory and appear at their real /vendor/lib64/soundfx paths.
+# 2. Merge /vendor/lib64/soundfx without unmounting other modules.
+#    PKH120 may already have ViPER4Android-RE-AIDL bind-mounted on
+#    /vendor/lib64/soundfx (work_mount). Its work_mount can also contain a stale
+#    libmyfx_qti.so copied from an older OxyFX boot. Never skip just because a
+#    mount or libmyfx exists, and never umount V4A: copy the currently visible
+#    directory (stock + V4A), drop OxyFX-owned entries from that copy, copy the
+#    current module payload on top, then stack our bind mount above whatever is
+#    there. V4A keeps its libraries and its own mount underneath; OxyFX always
+#    exposes the library from the installed module version.
 SRC_DIR=/vendor/lib64/soundfx
+MODSFX="$MODDIR/system/vendor/lib64/soundfx"
 MERGED="$WORK/soundfx_dir_qti"
+# KernelSU may run module post-fs-data scripts concurrently. If
+# ViPER4Android-RE-AIDL is installed, give its mount a short head start so our
+# copy includes its library and our bind is stacked on top afterwards; this
+# avoids a late V4A mount hiding the new libmyfx_qti.so (or exposing a stale
+# copy from its work_mount).
+_v4a_present=0
+for _d in /data/adb/modules/*ViPER* /adb/modules/*ViPER*; do
+    [ -d "$_d" ] && _v4a_present=1 && break
+done
+if [ "$_v4a_present" = "1" ] && [ ! -e "$SRC_DIR/libv4a_aidl.so" ]; then
+    _w=0
+    while [ "$_w" -lt 8 ] && [ ! -e "$SRC_DIR/libv4a_aidl.so" ]; do
+        sleep 1
+        _w=$((_w + 1))
+    done
+    log "soundfx waited ${_w}s for ViPER4Android mount (visible=$([ -e "$SRC_DIR/libv4a_aidl.so" ] && echo 1 || echo 0))"
+fi
 _sndfx_mounted=0
 if mount 2>/dev/null | grep -q "on $SRC_DIR type "; then
     _sndfx_mounted=1
 fi
-if [ "$_sndfx_mounted" = "1" ] && [ -f "$SRC_DIR/libmyfx_qti.so" ] && [ -f "$SRC_DIR/libSuperSound3.so" ]; then
-    log "soundfx already mounted ok (libmyfx_qti.so present)"
-else
-    if [ "$_sndfx_mounted" = "1" ]; then
-        umount "$SRC_DIR" 2>>"$LOG"
-        if mount 2>/dev/null | grep -q "on $SRC_DIR type "; then
-            log "ERROR: existing soundfx mount is incomplete and cannot be unmounted"
-        else
-            _sndfx_mounted=0
-        fi
+_had_v4a=0
+[ -e "$SRC_DIR/libv4a_aidl.so" ] && _had_v4a=1
+_old_src=$(mount 2>/dev/null | grep "on $SRC_DIR type " | tail -n 1 | sed 's/ on .*//')
+log "soundfx pre-state mounted=$_sndfx_mounted top_source=${_old_src:-none} v4a_lib=$_had_v4a"
+
+if [ -d "$SRC_DIR" ] && [ -f "$MODSFX/libmyfx_qti.so" ] && [ -f "$MODSFX/libSuperSound3.so" ]; then
+    rm -rf "$MERGED.tmp" 2>/dev/null
+    mkdir -p "$MERGED.tmp"
+    cp -rf "$SRC_DIR/." "$MERGED.tmp/" 2>>"$LOG"
+    # Remove OxyFX-owned entries copied from V4A work_mount / an earlier mount.
+    rm -rf "$MERGED.tmp/libmyfx_qti.so" "$MERGED.tmp/libSuperSound3.so" "$MERGED.tmp/qq" 2>/dev/null
+    cp -rf "$MODSFX/." "$MERGED.tmp/" 2>>"$LOG"
+
+    chmod 0755 "$MERGED.tmp" 2>/dev/null
+    find "$MERGED.tmp" -type d -exec chmod 0755 {} + 2>/dev/null || true
+    find "$MERGED.tmp/qq" -type f -exec chmod 0644 {} + 2>/dev/null || true
+    chmod 0644 "$MERGED.tmp/libmyfx_qti.so" "$MERGED.tmp/libSuperSound3.so" 2>/dev/null || true
+
+    # Preserve native vendor library SELinux context from a visible .so
+    SAMPLE_SO=$(ls "$SRC_DIR"/*.so 2>/dev/null | head -n 1)
+    SO_CTX="u:object_r:vendor_file:s0"
+    if [ -n "$SAMPLE_SO" ]; then
+        C=$(ls -Zd "$SAMPLE_SO" 2>/dev/null | awk '{print $1}')
+        [ -n "$C" ] && [ "$C" != "?" ] && SO_CTX="$C"
     fi
-    if [ "$_sndfx_mounted" = "0" ] && [ -d "$SRC_DIR" ] && [ -f "$MODDIR/system/vendor/lib64/soundfx/libmyfx_qti.so" ]; then
-        rm -rf "$MERGED.tmp" 2>/dev/null
-        mkdir -p "$MERGED.tmp"
-        cp -rf "$SRC_DIR/." "$MERGED.tmp/" 2>/dev/null
-        cp -rf "$MODDIR/system/vendor/lib64/soundfx/." "$MERGED.tmp/" 2>/dev/null
-        chmod 0755 "$MERGED.tmp" 2>/dev/null
-        chmod 0755 "$MERGED.tmp/qq" 2>/dev/null || true
-        find "$MERGED.tmp" -maxdepth 1 -type f -exec chmod 0644 {} + 2>/dev/null || true
-        find "$MERGED.tmp/qq" -type f -exec chmod 0644 {} + 2>/dev/null || true
+    chcon -R "$SO_CTX" "$MERGED.tmp" 2>/dev/null || true
 
-        # Preserve native vendor library SELinux context from an original .so
-        SAMPLE_SO=$(ls "$SRC_DIR"/*.so 2>/dev/null | head -n 1)
-        SO_CTX="u:object_r:vendor_file:s0"
-        if [ -n "$SAMPLE_SO" ]; then
-            C=$(ls -Zd "$SAMPLE_SO" 2>/dev/null | awk '{print $1}')
-            [ -n "$C" ] && [ "$C" != "?" ] && SO_CTX="$C"
-        fi
-        chcon -R "$SO_CTX" "$MERGED.tmp" 2>/dev/null || true
-
+    if [ ! -f "$MERGED.tmp/libmyfx_qti.so" ] || [ ! -f "$MERGED.tmp/libSuperSound3.so" ] || [ ! -d "$MERGED.tmp/qq" ]; then
+        log "ERROR soundfx merge incomplete - will not touch interfaces xml"
+    else
         rm -rf "$MERGED" 2>/dev/null
         mv "$MERGED.tmp" "$MERGED" 2>/dev/null
-
-        mount -o bind "$MERGED" "$SRC_DIR" 2>>"$LOG"
-        if mount 2>/dev/null | grep -q "on $SRC_DIR type "; then
-            if [ -f "$SRC_DIR/libmyfx_qti.so" ] && [ -f "$SRC_DIR/libSuperSound3.so" ]; then
-                log "soundfx bind mounted ok (dir mirror $MERGED, ctx=$SO_CTX, libmyfx_qti.so present)"
+        # Always stack above V4A / any previous bind; do NOT umount them.
+        if mount -o bind "$MERGED" "$SRC_DIR" 2>>"$LOG"; then
+            _vis_sha=$(sha256sum "$SRC_DIR/libmyfx_qti.so" 2>/dev/null | awk '{print $1}')
+            _mod_sha=$(sha256sum "$MODSFX/libmyfx_qti.so" 2>/dev/null | awk '{print $1}')
+            if [ -n "$_vis_sha" ] && [ "$_vis_sha" = "$_mod_sha" ]; then
+                log "soundfx stacked bind ok (dir mirror $MERGED, ctx=$SO_CTX, top libmyfx_qti matches module sha=$_mod_sha, v4a_lib=$_had_v4a->$( [ -e "$SRC_DIR/libv4a_aidl.so" ] && echo 1 || echo 0 ))"
             else
-                log "soundfx bind present but libmyfx_qti.so missing - will not touch interfaces xml"
+                log "ERROR soundfx bind present but visible libmyfx_qti.so is not the module copy (vis=${_vis_sha:-none} module=${_mod_sha:-none})"
             fi
         else
-            log "ERROR: soundfx bind failed - will not touch interfaces xml"
+            log "ERROR soundfx stacked bind failed (existing mounts left untouched, will not touch interfaces xml)"
         fi
-    elif [ "$_sndfx_mounted" = "0" ]; then
-        log "ERROR: $SRC_DIR or module libmyfx_qti.so missing"
     fi
+else
+    log "ERROR: $SRC_DIR or module soundfx payload missing"
 fi
 
 # 3. Hook loading through vendor_audio_interfaces.xml (native QTI loader dlopen+method)

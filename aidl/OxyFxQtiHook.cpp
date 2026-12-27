@@ -27,8 +27,18 @@
  *   - cfg_off is decoded from configure()'s LDR X1 (AudioPortConfig*) before BL.
  *   - Every thunk's vtable negative-offset slot (vcall offset) is decoded from
  *     the thunk's own LDUR X instruction, and applied exactly as the thunk does.
- *   - Runtime cross-checks (PCM type, engaged flags, tag, sr, channels, bps*ch==frame_size)
- *     gate DSP activation; any mismatch passes audio through 100% untouched.
+ *   - Runtime cross-checks (PCM type, engaged flags, tag, sr, audio channels,
+ *     stride_channels * bytes_per_sample == frame_size) gate DSP activation;
+ *     any mismatch passes audio through 100% untouched.
+ *
+ * PKH120 (OPPO Find N5, ColorOS 17.0.1.200) stereo + haptic adaptation:
+ *   - libaudiocorehal.qti.so configure() disassembly (0x121ecc) counts audio
+ *     channels as popcount(channelMask & 0x1fffffff), and separately handles
+ *     haptic slots with channelMask & 0x60000000.  transfer() therefore sees
+ *     mask=0x40000003, pcm=I16, frame_size=6 (192 frames -> 1152 bytes), i.e.
+ *     [L,R,Haptic] interleaved.  Audio channels must be counted after masking
+ *     out bits 29/30, and haptic slots are included in the stride but passed
+ *     through byte-for-byte while only L/R are processed.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -274,6 +284,8 @@ typedef struct {
     uint32_t raw_tag;
     uint32_t raw_eng;
     uint64_t raw_fsz;
+    uint32_t stride_channels; /* total interleaved channels (stereo + haptic slots) */
+    uint32_t haptic_channels; /* bit29/30 haptic slots appended after audio channels */
 } qti_stream_params_t;
 
 typedef struct {
@@ -290,6 +302,7 @@ typedef struct {
     uint32_t    sample_rate;
     uint32_t    format;
     uint32_t    channels;
+    uint32_t    stride_channels;
     uint32_t    frame_size;
     int         fx_preset;
     int         hdr_ok;
@@ -564,6 +577,120 @@ static void process_pcm_fmt(int engine, void *ctx, uint8_t *p,
     }
 }
 
+/* PKH120 ColorOS 17.0.1.200: libaudiocorehal.qti.so configure() counts audio
+ * channels with (channelMask & 0x1fffffff) and handles haptic slots separately
+ * with (channelMask & 0x60000000).  A stereo stream with AUDIO_CHANNEL_OUT_HAPTIC_B
+ * therefore reaches transfer() as mask=0x40000003, frame_size=6 for I16, i.e.
+ * 192 frames == 1152 bytes (L,R,haptic per frame).  Process only the two stereo
+ * slots and leave every haptic slot byte-for-byte untouched. */
+static inline float qti_pcm_read_one(const uint8_t *p, size_t idx, uint32_t fmt)
+{
+    switch (fmt) {
+        case 1: {
+            int16_t v;
+            memcpy(&v, p + idx * 2, sizeof(v));
+            return (float)v * (1.0f / 32768.0f);
+        }
+        case 2:
+            return ((float)p[idx] - 128.0f) * (1.0f / 128.0f);
+        case 3: {
+            int32_t v;
+            memcpy(&v, p + idx * 4, sizeof(v));
+            return (float)((double)v * (1.0 / 2147483648.0));
+        }
+        case 4: {
+            int32_t v;
+            memcpy(&v, p + idx * 4, sizeof(v));
+            return (float)((double)v * (1.0 / 8388608.0));
+        }
+        case 5: {
+            float v;
+            memcpy(&v, p + idx * 4, sizeof(v));
+            return isfinite(v) ? v : 0.0f;
+        }
+        case 6: {
+            const uint8_t *q = p + idx * 3;
+            int32_t v = (int32_t)((uint32_t)q[0] |
+                                  ((uint32_t)q[1] << 8) |
+                                  ((uint32_t)q[2] << 16));
+            if (v & 0x800000) v |= ~0xFFFFFF;
+            return (float)((double)v * (1.0 / 8388608.0));
+        }
+        default:
+            return 0.0f;
+    }
+}
+
+static inline void qti_pcm_write_one(uint8_t *p, size_t idx, uint32_t fmt, float in)
+{
+    float v = pcm_clamp_unit(in);
+    switch (fmt) {
+        case 1: {
+            int16_t q = (int16_t)pcm_round_i32(
+                (double)v * 32768.0, -32768, 32767);
+            memcpy(p + idx * 2, &q, sizeof(q));
+            break;
+        }
+        case 2:
+            p[idx] = (uint8_t)pcm_round_i32(
+                128.0 + (double)v * 128.0, 0, 255);
+            break;
+        case 3: {
+            int32_t q = pcm_round_i32(
+                (double)v * 2147483648.0, INT32_MIN, INT32_MAX);
+            memcpy(p + idx * 4, &q, sizeof(q));
+            break;
+        }
+        case 4: {
+            int32_t q = pcm_round_i32(
+                (double)v * 8388608.0, -8388608, 8388607);
+            memcpy(p + idx * 4, &q, sizeof(q));
+            break;
+        }
+        case 5:
+            memcpy(p + idx * 4, &v, sizeof(v));
+            break;
+        case 6: {
+            int32_t q = pcm_round_i32(
+                (double)v * 8388608.0, -8388608, 8388607);
+            uint8_t *dst = p + idx * 3;
+            dst[0] = (uint8_t)(q & 0xFF);
+            dst[1] = (uint8_t)((q >> 8) & 0xFF);
+            dst[2] = (uint8_t)((q >> 16) & 0xFF);
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+/* Stereo-only DSP on a strided (possibly stereo+haptic) PCM buffer. */
+static void process_pcm_fmt_strided(int engine, void *ctx, uint8_t *p,
+                                    size_t frames, uint32_t fmt, uint32_t stride)
+{
+    float tmp[512 * 2];
+    size_t done = 0;
+    if (stride < 2) return;
+    while (done < frames) {
+        size_t n = frames - done;
+        if (n > 512) n = 512;
+        for (size_t i = 0; i < n; i++) {
+            size_t base = (done + i) * (size_t)stride;
+            tmp[2 * i] = qti_pcm_read_one(p, base, fmt);
+            tmp[2 * i + 1] = qti_pcm_read_one(p, base + 1, fmt);
+        }
+        if (engine == 0) myfx_process((myfx_t *)ctx, tmp, n);
+        else if (engine == 1) qqfx_process((qqfx_t *)ctx, tmp, (int)n);
+        else raws_overlay_process((raws_overlay_t *)ctx, tmp, (int)n);
+        for (size_t i = 0; i < n; i++) {
+            size_t base = (done + i) * (size_t)stride;
+            qti_pcm_write_one(p, base, fmt, tmp[2 * i]);
+            qti_pcm_write_one(p, base + 1, fmt, tmp[2 * i + 1]);
+        }
+        done += n;
+    }
+}
+
 static void process_s16(myfx_t *fx, int16_t *p, size_t frames)
 {
     float tmp[512 * 2];
@@ -610,12 +737,18 @@ static void process_s32(myfx_t *fx, int32_t *p, size_t frames)
 
 static void process_qq_fmt(layer_slot_t *s, uint8_t *p, size_t frames)
 {
-    process_pcm_fmt(1, s->qq, p, frames, s->format);
+    if (s->stride_channels > 2)
+        process_pcm_fmt_strided(1, s->qq, p, frames, s->format, s->stride_channels);
+    else
+        process_pcm_fmt(1, s->qq, p, frames, s->format);
 }
 
 static void process_raws_fmt(layer_slot_t *s, uint8_t *p, size_t frames)
 {
-    process_pcm_fmt(2, s->raws, p, frames, s->format);
+    if (s->stride_channels > 2)
+        process_pcm_fmt_strided(2, s->raws, p, frames, s->format, s->stride_channels);
+    else
+        process_pcm_fmt(2, s->raws, p, frames, s->format);
 }
 
 static uint8_t *ensure_scratch_locked(layer_slot_t *s, size_t bytes)
@@ -663,6 +796,30 @@ static void pcm_stat(const void *buf, size_t frames, uint32_t fmt,
     *rms = sqrt(s / (double)(frames * 2));
 }
 
+static void pcm_stat_layout(const void *buf, size_t frames, uint32_t fmt,
+                            uint32_t stride, double *peak, double *rms)
+{
+    if (stride <= 2) {
+        pcm_stat(buf, frames, fmt, peak, rms);
+        return;
+    }
+    *peak = 0.0; *rms = 0.0;
+    if (!buf || frames == 0 || stride < 2) return;
+    const uint8_t *p = (const uint8_t *)buf;
+    double s = 0.0, pk = 0.0;
+    for (size_t i = 0; i < frames; i++) {
+        size_t base = i * (size_t)stride;
+        double l = qti_pcm_read_one(p, base, fmt);
+        double r = qti_pcm_read_one(p, base + 1, fmt);
+        double al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
+        if (al > pk) pk = al;
+        if (ar > pk) pk = ar;
+        s += l * l + r * r;
+    }
+    *peak = pk;
+    *rms = sqrt(s / (double)(frames * 2));
+}
+
 static void reset_stream_engines_locked(layer_slot_t *s, uint32_t sr)
 {
     if (s->fx) { myfx_destroy(s->fx); s->fx = NULL; }
@@ -696,23 +853,28 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
         s->sample_rate = qp->sample_rate;
         s->format = qp->format;
         s->channels = qp->channels;
+        s->stride_channels = qp->stride_channels;
         s->frame_size = qp->frame_size;
         s->hdr_ok = 1;
         reset_stream_engines_locked(s, s->sample_rate);
         hook_log_defer(ANDROID_LOG_INFO,
-                 "QTI_LAYER_READY layer=%p sr=%u fmt=%u ch=%u frame=%u fx=%s raws=%s",
-                 s->layer, s->sample_rate, s->format, s->channels, s->frame_size,
+                 "QTI_LAYER_READY layer=%p sr=%u fmt=%u ch=%u stride=%u frame=%u fx=%s raws=%s",
+                 s->layer, s->sample_rate, s->format, s->channels,
+                 s->stride_channels, s->frame_size,
                  s->fx ? "ok" : "null", s->raws ? "ok" : "null");
     } else if ((s->buffers & 255u) == 255u) {
         if (qp->sample_rate != s->sample_rate || qp->format != s->format ||
-            qp->channels != s->channels || qp->frame_size != s->frame_size) {
+            qp->channels != s->channels || qp->stride_channels != s->stride_channels ||
+            qp->frame_size != s->frame_size) {
             hook_log_defer(ANDROID_LOG_WARN,
-                     "QTI_STREAM_RECONFIG layer=%p sr=%u->%u fmt=%u->%u ch=%u->%u fsz=%u->%u",
+                     "QTI_STREAM_RECONFIG layer=%p sr=%u->%u fmt=%u->%u ch=%u->%u stride=%u->%u fsz=%u->%u",
                      s->layer, s->sample_rate, qp->sample_rate, s->format, qp->format,
-                     s->channels, qp->channels, s->frame_size, qp->frame_size);
+                     s->channels, qp->channels, s->stride_channels, qp->stride_channels,
+                     s->frame_size, qp->frame_size);
             s->sample_rate = qp->sample_rate;
             s->format = qp->format;
             s->channels = qp->channels;
+            s->stride_channels = qp->stride_channels;
             s->frame_size = qp->frame_size;
             reset_stream_engines_locked(s, s->sample_rate);
         }
@@ -754,7 +916,7 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
             if (scratch) {
                 int do_stat = (s->buffers == 1 || (s->buffers & 255u) == 0);
                 double in_pk = 0, in_rms = 0, out_pk = 0, out_rms = 0;
-                if (do_stat) pcm_stat(buf, frames, s->format, &in_pk, &in_rms);
+                if (do_stat) pcm_stat_layout(buf, frames, s->format, s->stride_channels, &in_pk, &in_rms);
                 int qq_ok = 0;
                 if (p == PRESET_QQ) {
                     if (!s->qq) {
@@ -783,7 +945,7 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
                     base_out = 1;
                     s->frames_total += frames;
                     if (do_stat) {
-                        pcm_stat(scratch, frames, s->format, &out_pk, &out_rms);
+                        pcm_stat_layout(scratch, frames, s->format, s->stride_channels, &out_pk, &out_rms);
                         hook_log_defer(ANDROID_LOG_INFO,
                                  "QQ_STAT call=%llu frames=%zu in_pk=%.4f out_pk=%.4f "
                                  "in_rms=%.4f out_rms=%.4f token=%s",
@@ -792,7 +954,10 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
                     }
                 } else if (p != PRESET_QQ) {
                     memcpy(scratch, buf, bytes);
-                    if (s->format == 5) {
+                    if (s->stride_channels > 2) {
+                        /* stereo + haptic: DSP only L/R, keep haptic slots intact */
+                        process_pcm_fmt_strided(0, s->fx, scratch, frames, s->format, s->stride_channels);
+                    } else if (s->format == 5) {
                         myfx_process(s->fx, (float *)scratch, frames);
                     } else if (s->format == 1) {
                         process_s16(s->fx, (int16_t *)scratch, frames);
@@ -805,7 +970,7 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
                     base_out = 1;
                     s->frames_total += frames;
                     if (do_stat) {
-                        pcm_stat(scratch, frames, s->format, &out_pk, &out_rms);
+                        pcm_stat_layout(scratch, frames, s->format, s->stride_channels, &out_pk, &out_rms);
                         hook_log_defer(ANDROID_LOG_INFO,
                                  "DSP_STAT call=%llu frames=%zu in_pk=%.4f out_pk=%.4f "
                                  "in_rms=%.4f out_rms=%.4f preset=%d",
@@ -826,7 +991,7 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
             if (scratch) {
                 int do_stat = (s->buffers == 1 || (s->buffers & 255u) == 0);
                 double in_pk = 0, in_rms = 0, out_pk = 0, out_rms = 0;
-                if (do_stat) pcm_stat(buf, frames, s->format, &in_pk, &in_rms);
+                if (do_stat) pcm_stat_layout(buf, frames, s->format, s->stride_channels, &in_pk, &in_rms);
                 if (out_buf != scratch) {
                     memcpy(scratch, buf, bytes);
                     out_buf = scratch;
@@ -835,7 +1000,7 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
                 s->raws_gr = raws_overlay_gain_reduction_db((raws_overlay_t *)s->raws);
                 if (!base_out) s->frames_total += frames;
                 if (do_stat) {
-                    pcm_stat(scratch, frames, s->format, &out_pk, &out_rms);
+                    pcm_stat_layout(scratch, frames, s->format, s->stride_channels, &out_pk, &out_rms);
                     hook_log_defer(ANDROID_LOG_INFO,
                              "RAW_STAT call=%llu frames=%zu in_pk=%.4f out_pk=%.4f "
                              "in_rms=%.4f out_rms=%.4f gr=%.2f base=%d",
@@ -906,7 +1071,17 @@ static int qti_read_params(void *real_self, uint32_t *out_frame_size,
     if (!fmt_eng || !sr_eng || !ch_eng) { *why = "optional_not_engaged"; return 0; }
     if (tag != 2 && tag != 3 && tag != 4) { *why = "bad_ch_tag"; return 0; }
 
-    uint32_t ch = popcount32(mask & 0x7fffffffu);
+    /* PKH120/ColorOS 17 QTI AudioPortConfig carries Android haptic output
+     * slots in bits 29/30 (AUDIO_CHANNEL_OUT_HAPTIC_A/B).  The vendor HAL's
+     * own configure() counts real audio channels as
+     * popcount(channelMask & 0x1fffffff) and handles (mask & 0x60000000)
+     * separately.  Count only audio slots for stereo, and account for the
+     * haptic slots in frame_size/stride so L,R are processed while the
+     * haptic sample(s) are passed through byte-for-byte. */
+    uint32_t haptic_mask = mask & 0x60000000u;
+    uint32_t audio_mask = mask & 0x1fffffffu;
+    uint32_t ch = popcount32(audio_mask);
+    uint32_t hch = popcount32(haptic_mask);
     uint32_t bps = 0, dsp_fmt = 0;
     /* The QTI PcmType table (0x4d1c8) is zero-based: 0=U8, 1=I16, 2=I32,
      * 3=Q8_24, 4=F32, 5=I24 packed. Map to the internal DSP format IDs. */
@@ -920,16 +1095,19 @@ static int qti_read_params(void *real_self, uint32_t *out_frame_size,
         return 0;
     }
     if (!rate_known(sr)) { *why = "bad_sample_rate"; return 0; }
-    if (ch < 1 || ch > 8) { *why = "bad_channels"; return 0; }
-    if (fsz64 == 0 || fsz64 != (uint64_t)ch * bps || fsz64 > 64) {
+    if (ch < 1 || ch > 24) { *why = "bad_channels"; return 0; }
+    if (ch != 2) { *why = "non_stereo_passthrough"; return 0; }
+    uint32_t stride = ch + hch;
+    if (fsz64 == 0 || fsz64 != (uint64_t)stride * bps || fsz64 > 64) {
         *why = "frame_size_crosscheck_failed";
         return 0;
     }
-    if (ch != 2) { *why = "non_stereo_passthrough"; return 0; }
 
     qp->sample_rate = sr;
     qp->format = dsp_fmt;
     qp->channels = ch;
+    qp->stride_channels = stride;
+    qp->haptic_channels = hch;
     qp->frame_size = (uint32_t)fsz64;
     *out_frame_size = (uint32_t)fsz64;
     return 1;

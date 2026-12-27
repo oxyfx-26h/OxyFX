@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0e1016">
 <link rel="stylesheet" type="text/css" href="/internal/insets.css" />
@@ -35,7 +35,7 @@
   --shadow:0 2px 12px rgba(21,30,55,.05);--shadow-lg:0 10px 30px rgba(21,30,55,.16);
   --radius:22px;
 }
-html{background:var(--bg);color-scheme:light}
+html{background:var(--bg);color-scheme:light;overflow-anchor:none}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"OPPO Sans","HarmonyOS Sans SC","Noto Sans SC","Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font-family:inherit}
 button{cursor:pointer}
@@ -347,8 +347,8 @@ input[type=range].rr,input[type=range].rs-range{width:100%;accent-color:var(--bl
 .upd-line span{font-size:11px;color:rgba(245,245,248,.62)}
 .upd-notes{margin-top:6px;padding:9px 10px;border-radius:12px;background:rgba(0,0,0,.24);color:rgba(255,255,255,.82);font-size:11.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto}
 .upd-status,.fb-status{margin-top:8px;font-size:11.5px;color:rgba(245,245,248,.7);line-height:1.5;white-space:pre-wrap;word-break:break-word}
-.fb-input{display:block;width:100%!important;box-sizing:border-box!important;margin-top:8px!important;padding:9px 10px!important;border-radius:12px!important;border:1px solid rgba(255,255,255,.2)!important;background:rgba(0,0,0,.24)!important;color:#ffffff!important;font:inherit!important;font-size:12px!important;outline:0!important}
-textarea.fb-input{min-height:82px;resize:vertical}
+.fb-input{display:block;width:100%!important;box-sizing:border-box!important;margin-top:8px!important;padding:10px 12px!important;border-radius:12px!important;border:1px solid rgba(255,255,255,.2)!important;background:rgba(0,0,0,.24)!important;color:#ffffff!important;font:inherit!important;font-size:16px!important;line-height:1.45!important;outline:0!important}
+textarea.fb-input{min-height:96px;resize:vertical}
 .fb-input::placeholder{color:rgba(255,255,255,.38)!important}
 .fb-check{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:12px;color:rgba(255,255,255,.86);line-height:1.45}
 .fb-check input{width:16px!important;height:16px!important;margin:1px 0 0!important;flex:none}
@@ -1420,6 +1420,24 @@ input[type=range].oxy-range::-moz-range-thumb{width:24px;height:24px;border-radi
 .oxy-btn:active{transform:scale(.97)}
 .oxy-status{font-size:11px;color:rgba(255,255,255,.68)}
 .oxy-hint{font-size:10.5px;color:rgba(255,255,255,.58);line-height:1.55;margin:7px 0 0;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.wall-presets{display:flex;align-items:stretch;gap:10px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 10px;margin:8px -2px 2px}
+.wall-presets::-webkit-scrollbar{display:none}
+.wp-cell{position:relative;flex:0 0 108px;width:108px;scroll-snap-align:start}
+.wall-preset{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;height:162px;padding:6px 6px 8px!important;border-radius:18px!important;background-color:rgba(255,255,255,.08)!important;background-image:linear-gradient(145deg,rgba(255,255,255,.20),rgba(255,255,255,.03) 58%,rgba(255,255,255,.10))!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 8px 18px rgba(0,0,0,.18)!important;color:#fff!important;text-align:left;overflow:hidden;cursor:pointer;transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
+.wall-preset:active{transform:scale(.97)}
+.wall-preset .wp-thumb{display:block;width:100%;height:108px;flex:none;border-radius:13px;background-color:rgba(255,255,255,.12);background-size:cover;background-position:center 44%;background-repeat:no-repeat;box-shadow:0 4px 11px rgba(0,0,0,.26),inset 0 0 0 1px rgba(255,255,255,.30)}
+.wall-preset .wp-info{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;padding:0 2px;flex:1}
+.wall-preset .wp-name{display:block;font-size:13px;font-weight:760;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.42)}
+.wall-preset .wp-sub{display:block;font-size:9.5px;line-height:1.2;letter-spacing:.1px;color:rgba(255,255,255,.58)}
+.wall-preset.on{background-color:rgba(255,255,255,.80)!important;background-image:linear-gradient(145deg,rgba(255,255,255,.94),rgba(255,255,255,.62))!important;border-color:rgba(255,255,255,.96)!important;color:#0b1220!important;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 #fff!important}
+.wall-preset.on .wp-name{font-weight:820;text-shadow:none}
+.wall-preset.on .wp-sub{color:rgba(11,18,32,.56)}
+.wall-preset.on .wp-thumb{box-shadow:0 4px 12px rgba(0,0,0,.22),0 0 0 1.5px rgba(11,18,32,.14)}
+.wp-del{position:absolute;left:9px;top:9px;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.42);background:rgba(8,12,20,.66);color:#fff;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:3;box-shadow:0 3px 8px rgba(0,0,0,.32);cursor:pointer;padding:0!important;min-height:0!important}
+.wp-del:active{transform:scale(.92)}
+.wall-add-btn{position:relative;overflow:hidden}
+.wall-add-btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:100px;z-index:2}
+@media (max-width:360px){.wp-cell{flex-basis:100px;width:100px}.wall-preset{height:154px}.wall-preset .wp-thumb{height:101px}}
 .about-brand{display:flex;align-items:center;gap:14px;padding:8px 2px 14px}
 .about-logo{width:64px;height:64px;border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.35);flex:none}
 .about-brand h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px;color:#fff}
@@ -1653,7 +1671,7 @@ body.oxy-contour-on .mgbar-head button,body.oxy-contour-on .cfghide-head button,
 body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 </style>
 </head>
-<body class="oxy-contour-on" data-arch="天玑">
+<body data-arch="天玑">
 <div class="wall-layer" id="wallLayer" aria-hidden="true"></div>
 <main class="wrap">
   <header class="brandbar">
@@ -1668,7 +1686,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <button class="brand-btn" id="btnAbout" type="button" aria-label="关于" title="关于">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></svg>
       </button>
-      <span class="ver" id="ver">v1.0.28</span>
+      <span class="ver" id="ver">v1.0.34</span>
     </div>
   </header>
 
@@ -1872,13 +1890,13 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div class="oxy-field-head"><span>流光轮廓</span><button class="sw" id="prefContour" type="button" role="switch" aria-checked="true" aria-label="流光轮廓开关"><span></span></button></div>
     </div>
     <div class="oxy-field">
-      <div class="oxy-field-head"><span>壁纸背景</span><span class="oxy-status" id="wallStatus">未设置</span></div>
+      <div class="oxy-field-head"><span>壁纸预设</span><span class="oxy-status" id="wallStatus">默认壁纸</span></div>
+      <div class="wall-presets" id="wallPresets" aria-label="壁纸预设"></div>
       <div class="oxy-actions">
-        <input type="file" id="wallFile" accept="image/*" hidden>
-        <label class="oxy-btn primary" for="wallFile">选择壁纸</label>
+        <label class="oxy-btn primary wall-add-btn">手动添加壁纸<input type="file" id="wallFile" accept="image/*"></label>
         <button class="oxy-btn" id="wallClear" type="button">恢复默认壁纸</button>
       </div>
-      <p class="oxy-hint">不设置壁纸时使用默认主题壁纸；选择图片后可拖动、缩放并裁剪到想要的位置，裁剪结果保存在本机浏览器里。</p>
+      <p class="oxy-hint">左右滑动选预设；自己添加的壁纸排在最前面，最多保存 10 个，点卡片左上角 × 可删除。点选立即生效；未自定义壁纸时，模块安装 / 更新会从内置 10 款中等概率随机选一张；已保存的壁纸不会被替换。</p>
     </div>
     <div class="oxy-field">
       <div class="oxy-field-head"><span>全局玻璃透明度</span><b id="valGlassAlpha">0%</b></div>
@@ -1917,11 +1935,11 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 <div class="oxy-mask crop-mask" id="cropMask" aria-hidden="true">
   <div class="crop-sheet" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
     <div class="crop-head">
-      <div><h3 id="cropTitle">裁剪壁纸</h3><p>拖动画面或用下方滑杆调整上下左右，双指 / 滑杆缩放</p></div>
+      <div><h3 id="cropTitle">裁剪壁纸</h3><p>拖动画面或用下方滑杆调整上下左右；双指 / 滑杆缩放，0% 为完整显示，100% 为铺满裁剪</p></div>
       <button class="oxy-close" id="cropClose" type="button" aria-label="取消">×</button>
     </div>
     <div class="crop-frame" id="cropFrame"><canvas id="cropCanvas"></canvas><div class="crop-grid" aria-hidden="true"></div></div>
-    <div class="crop-zoom-row"><span>缩放</span><input class="oxy-range" id="cropZoom" type="range" min="100" max="320" step="1" value="100"><b id="cropZoomVal">100%</b></div>
+    <div class="crop-zoom-row"><span>缩放</span><input class="oxy-range" id="cropZoom" type="range" min="0" max="320" step="1" value="100"><b id="cropZoomVal">100%</b></div>
     <div class="crop-zoom-row"><span>左右</span><input class="oxy-range" id="cropPanX" type="range" min="0" max="100" step="1" value="50"><b id="cropPanXVal">居中</b></div>
     <div class="crop-zoom-row"><span>上下</span><input class="oxy-range" id="cropPanY" type="range" min="0" max="100" step="1" value="50"><b id="cropPanYVal">居中</b></div>
     <div class="crop-actions"><button class="oxy-btn" id="cropCancel" type="button">取消</button><button class="oxy-btn primary" id="cropApply" type="button">使用这张</button></div>
@@ -1940,7 +1958,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div>
         <h2>OxyFX</h2>
         <p>启程所需，皆在手边</p>
-        <div class="about-badges"><span id="aboutVer">v1.0.28</span><span id="aboutArch">天玑</span></div>
+        <div class="about-badges"><span id="aboutVer">v1.0.34</span><span id="aboutArch">天玑</span></div>
       </div>
     </div>
     <div class="about-card">
@@ -3754,26 +3772,95 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   var lastHookOn = false;
   var lastBuffers = 0;
   var OXYFX_UID_KEY = "oxyfx_uid_v1";
+  var OXYFX_UID_TOKEN_KEY = "oxyfx_uid_token_v1";
   var OXYFX_UID = "";
+  var OXYFX_UID_TOKEN = "";
+  var oxyfxUidReady = null;
+  var oxyfxUidTokenChecked = false;
+  function oxyfxValidUid(v){ return /^[A-Za-z0-9_-]{12,48}$/.test(String(v || "")); }
+  function oxyfxStoreGet(k){
+    try { var v = localStorage.getItem(k); if (v) return v; } catch(e) {}
+    try {
+      var m = document.cookie.match(new RegExp("(?:^|; )" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "=([^;]*)"));
+      if (m) return decodeURIComponent(m[1]);
+    } catch(e) {}
+    return "";
+  }
+  function oxyfxStoreSet(k, v){
+    try { localStorage.setItem(k, v); } catch(e) {}
+    try { document.cookie = k + "=" + encodeURIComponent(v) + "; max-age=31536000; path=/; SameSite=Lax"; } catch(e) {}
+  }
+  function oxyfxStoreDel(k){
+    try { localStorage.removeItem(k); } catch(e) {}
+    try { document.cookie = k + "=; max-age=0; path=/; SameSite=Lax"; } catch(e) {}
+  }
+  function oxyfxGenUid(){
+    var s = "";
+    try {
+      var b = new Uint8Array(12);
+      if (!window.crypto || !window.crypto.getRandomValues) throw new Error("no_rng");
+      window.crypto.getRandomValues(b);
+      for (var i = 0; i < b.length; i++) s += ("0" + b[i].toString(16)).slice(-2);
+      return "u" + s;
+    } catch(e) {
+      return "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    }
+  }
   function oxyfxGetUid(){
     if (OXYFX_UID) return OXYFX_UID;
-    var v = "";
-    try { v = localStorage.getItem(OXYFX_UID_KEY) || ""; } catch(e) {}
-    if (!/^[A-Za-z0-9_-]{12,48}$/.test(v)) {
-      var s = "";
+    var v = oxyfxStoreGet(OXYFX_UID_KEY);
+    OXYFX_UID = oxyfxValidUid(v) ? v : oxyfxGenUid();
+    return OXYFX_UID;
+  }
+  function oxyfxSaveUidLocal(uid, token){
+    OXYFX_UID = uid;
+    OXYFX_UID_TOKEN = token || "";
+    oxyfxStoreSet(OXYFX_UID_KEY, uid);
+    if (OXYFX_UID_TOKEN) oxyfxStoreSet(OXYFX_UID_TOKEN_KEY, OXYFX_UID_TOKEN);
+    else oxyfxStoreDel(OXYFX_UID_TOKEN_KEY);
+    var el = document.getElementById("aboutUid");
+    if (el) el.textContent = uid;
+  }
+  async function oxyfxInitUid(){
+    if (oxyfxUidReady) return oxyfxUidReady;
+    oxyfxUidReady = (async function(){
+      var fileUid = "", fileTok = "";
       try {
-        var b = new Uint8Array(12);
-        if (!window.crypto || !window.crypto.getRandomValues) throw new Error("no_rng");
-        window.crypto.getRandomValues(b);
-        for (var i = 0; i < b.length; i++) s += ("0" + b[i].toString(16)).slice(-2);
-        v = "u" + s;
-      } catch(e) {
-        v = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        var raw = String(await q("sh " + MOD + "/uid.sh get") || "").trim();
+        var pp = raw.split("|");
+        if (oxyfxValidUid(pp[0])) fileUid = pp[0];
+        if (pp[1] && pp[1] !== "-") fileTok = pp[1];
+      } catch(e) {}
+      var localUid = oxyfxStoreGet(OXYFX_UID_KEY), localTok = oxyfxStoreGet(OXYFX_UID_TOKEN_KEY);
+      var uid = oxyfxValidUid(fileUid) ? fileUid : (oxyfxValidUid(localUid) ? localUid : oxyfxGenUid());
+      var tok = "";
+      if (fileUid === uid && fileTok) tok = fileTok;
+      else if (localUid === uid && localTok) tok = localTok;
+      else if (fileTok && !fileUid) tok = fileTok;
+      oxyfxSaveUidLocal(uid, tok);
+      if (fileUid !== uid || fileTok !== tok) {
+        try { await q("sh " + MOD + "/uid.sh set " + uid + " " + (tok || "-")); } catch(e) {}
       }
-      try { localStorage.setItem(OXYFX_UID_KEY, v); } catch(e) {}
-    }
-    OXYFX_UID = v;
-    return v;
+      return uid;
+    })().catch(function(e){
+      var v = oxyfxGetUid();
+      oxyfxSaveUidLocal(v, OXYFX_UID_TOKEN);
+      return v;
+    });
+    return oxyfxUidReady;
+  }
+  async function ensureUidToken(){
+    await oxyfxInitUid();
+    if (oxyfxUidTokenChecked) return;
+    try {
+      var qs = "uid=" + encodeURIComponent(oxyfxGetUid()) + "&utoken=" + encodeURIComponent(OXYFX_UID_TOKEN || "") + "&t=" + Date.now();
+      var res = await fetch(UPDATE_API + "/uid?" + qs, { cache: "no-store" });
+      var data = null; try { data = await res.json(); } catch(e) {}
+      if (!res.ok || !data || !data.ok || !oxyfxValidUid(data.uid) || !data.token) return;
+      oxyfxUidTokenChecked = true;
+      oxyfxSaveUidLocal(data.uid, String(data.token));
+      try { await q("sh " + MOD + "/uid.sh set " + OXYFX_UID + " " + OXYFX_UID_TOKEN); } catch(e) {}
+    } catch(e) {}
   }
   var fbBusy = false;
   var fbQuota = null, fbTurnstileToken = "", fbTurnstileWidget = null, fbTurnstileSiteKey = "", fbTsLoading = null;
@@ -3827,9 +3914,11 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     } catch (e) {}
   }
   async function fetchLatest() {
+    await ensureUidToken();
     var uid = oxyfxGetUid();
     var qs = "channel=" + encodeURIComponent(UPDATE_CHANNEL) +
       "&uid=" + encodeURIComponent(uid) +
+      "&utoken=" + encodeURIComponent(OXYFX_UID_TOKEN || "") +
       "&v=" + encodeURIComponent(CUR_VER || "") +
       "&vc=" + encodeURIComponent(String(CUR_CODE || 0)) +
       "&hook=" + (lastHookOn ? "1" : "0") +
@@ -3966,7 +4055,26 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       if (btn) { btn.disabled = false; btn.textContent = "下载并安装"; }
     }
   }
+  var FB_LOG_MAX_BYTES = 1800000, FB_LOG_HEAD_BYTES = 500000;
+  function oxyfxUtf8Len(s){ try { return new TextEncoder().encode(String(s)).length; } catch(e) { return String(s).length * 3; } }
+  function oxyfxClipLog(s, maxBytes, headBytes){
+    s = String(s || "");
+    if (oxyfxUtf8Len(s) <= maxBytes) return s;
+    var enc = new TextEncoder(), marker = "\n\n[日志超过 " + maxBytes + " 字节，已省略中间部分；前半段与末尾完整保留]\n\n";
+    var budget = Math.max(0, maxBytes - enc.encode(marker).length);
+    var hb = Math.min(headBytes, Math.floor(budget * 0.35)), tb = budget - hb;
+    var lo = 0, hi = s.length;
+    while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); if (enc.encode(s.slice(0, mid)).length <= hb) lo = mid; else hi = mid - 1; }
+    var he = lo;
+    if (he > 0 && he < s.length) { var hc = s.charCodeAt(he - 1); if (hc >= 0xD800 && hc <= 0xDBFF) he--; }
+    var l2 = 0, r2 = s.length;
+    while (l2 < r2) { var m2 = Math.floor((l2 + r2) / 2); if (enc.encode(s.slice(m2)).length <= tb) r2 = m2; else l2 = m2 + 1; }
+    var st = l2;
+    if (st < s.length) { var sc = s.charCodeAt(st); if (sc >= 0xDC00 && sc <= 0xDFFF) st++; }
+    return s.slice(0, he) + marker + s.slice(st);
+  }
   async function collectFeedbackLogs() {
+    await oxyfxInitUid();
     var parts = [];
     parts.push("== OxyFX 反馈诊断日志 ==");
     parts.push("时间: " + new Date().toISOString());
@@ -4004,10 +4112,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       parts.push(String(await q("cat " + MOD + "/preset.conf")).trim());
     }
     var text = parts.join("\n");
-    if (text.length > 380000) {
-      text = text.slice(0, 120000) + "\n\n[日志超过 380000 字符，已省略中间部分；前半段与末尾完整保留]\n\n" + text.slice(-250000);
-    }
-    return text;
+    return oxyfxClipLog(text, FB_LOG_MAX_BYTES, FB_LOG_HEAD_BYTES);
   }
   function syncFbButton() {
     var chk = document.getElementById("fbIncludeLogs");
@@ -4101,6 +4206,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   }
   async function submitFeedback() {
     if (fbBusy) return;
+    await oxyfxInitUid();
     var msgEl = document.getElementById("fbMessage");
     var contactEl = document.getElementById("fbContact");
     var chk = document.getElementById("fbIncludeLogs");
@@ -4241,6 +4347,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 
   async function refresh(){
     await initShell();
+    await oxyfxInitUid();
     await fetchQQFile();
     /* 一次 root 调用批量取状态，避免首次打开连续启动十几次 su 造成白屏/等待 */
     var pack = await q("sh " + MOD + "/oxyfx.sh webinfo");
@@ -4300,7 +4407,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     rsSetRawGr(parseFloat(st.raw_gr || "0"));
 
     document.body.classList.toggle("paused", !(hookOn && buffers > 0));
-    var vv = ver ? ver.replace("version=", "") : "v1.0.28";
+    var vv = ver ? ver.replace("version=", "") : "v1.0.34";
     CUR_VER = vv.indexOf("v") === 0 ? vv : ("v" + vv);
     CUR_CODE = vcode || 0;
     document.getElementById("ver").textContent = CUR_VER;
@@ -4822,13 +4929,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   try {
     window.addEventListener("pageshow", function(){ toTopNow(); try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {} });
     document.addEventListener("visibilitychange", function(){ if (!document.hidden) { try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {} } });
-    window.addEventListener("focus", function(){ try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {} });
-    document.addEventListener("focusout", function(){ setTimeout(function(){ try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {} }, 120); });
   } catch(e) {}
 
-  try { oxyfxGetUid(); } catch(e) {}
-  var _aboutUidEl = document.getElementById("aboutUid");
-  if (_aboutUidEl) _aboutUidEl.textContent = oxyfxGetUid();
   var _cachedAct = "";
   try { _cachedAct = localStorage.getItem("oxy_last_active") || ""; } catch(e) {}
   if (!(_cachedAct === "off" || PRESETS.some(function(p){ return p[0] === _cachedAct; }) || FQMAP[_cachedAct])) _cachedAct = "vocal";
@@ -4971,19 +5073,72 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 <script>
 (function(){
   var root=document.documentElement, body=document.body;
-  var DEFAULTS={glassAlpha:0,btnAlpha:0,glassBlur:0,sheen:0,wallBlur:0,wallDim:0,contour:true};
-  var KEY="oxyfx_ui_prefs_v5", WKEY="oxyfx_wall_v1", CONTOUR_ONCE="oxyfx_contour_on_v1";
+  var DEFAULTS={glassAlpha:0,btnAlpha:0,glassBlur:0,sheen:0,wallBlur:0,wallDim:0,contour:false};
+  var KEY="oxyfx_ui_prefs_v5", WKEY="oxyfx_wall_v1", CONTOUR_OFF_ONCE="oxyfx_contour_off_v1";
+  var AKEY="oxyfx_wall_auto_v1", USERKEY="oxyfx_wall_user_set_v1", SEEDKEY="oxyfx_wall_seed_seen_v1", CUSTOMKEY="oxyfx_wall_customs_v1", OLD_CUSTOMKEY="oxyfx_wall_custom_v1";
+  var pToastEl=document.getElementById("toast"), pToastTimer=0;
+  function pToast(msg){
+    try{ if(window.ksu && typeof window.ksu.toast==="function"){ window.ksu.toast(msg); return; } }catch(e){}
+    if(!pToastEl) return;
+    pToastEl.textContent=msg; pToastEl.classList.add("show");
+    clearTimeout(pToastTimer);
+    pToastTimer=setTimeout(function(){ pToastEl.classList.remove("show"); },2400);
+  }
+  var PRESETS=[
+    {id:"01",name:"红叶长椅"},{id:"02",name:"竹林晴空"},{id:"03",name:"秋桥倒影"},{id:"04",name:"雪夜路灯"},{id:"05",name:"蓝玫瑰"},
+    {id:"06",name:"林间绿意"},{id:"07",name:"红玫瑰"},{id:"08",name:"粉荷清露"},{id:"09",name:"荷塘晴光"},{id:"10",name:"圆窗绿树"}
+  ];
   var prefs=Object.assign({},DEFAULTS);
-  var wallData="";
+  var wallData="", customWalls=[];
   try{ var raw=localStorage.getItem(KEY); if(raw) Object.assign(prefs,JSON.parse(raw)||{}); }catch(e){}
   try{
-    if(localStorage.getItem(CONTOUR_ONCE)!=="1"){
-      prefs.contour=true;
-      localStorage.setItem(CONTOUR_ONCE,"1");
+    if(localStorage.getItem(CONTOUR_OFF_ONCE)!=="1"){
+      prefs.contour=false;
+      localStorage.setItem(CONTOUR_OFF_ONCE,"1");
       localStorage.setItem(KEY,JSON.stringify(prefs));
     }
-  }catch(e){ prefs.contour=true; }
-  try{ wallData=localStorage.getItem(WKEY)||""; }catch(e){}
+  }catch(e){ prefs.contour=false; }
+  function findCustomWall(id){
+    for(var ci=0;ci<customWalls.length;ci++){ if(customWalls[ci] && customWalls[ci].id===id) return customWalls[ci]; }
+    return null;
+  }
+  function persistCustomWalls(){ try{ localStorage.setItem(CUSTOMKEY,JSON.stringify(customWalls)); return true; }catch(e){ return false; } }
+  try{
+    wallData=localStorage.getItem(WKEY)||"";
+    try{
+      var savedList=localStorage.getItem(CUSTOMKEY)||"";
+      if(savedList){
+        var parsedList=JSON.parse(savedList);
+        if(Array.isArray(parsedList)) customWalls=parsedList.filter(function(x){ return x && x.id && /^data:image\//i.test(String(x.data||"")); }).slice(0,10);
+      }
+    }catch(listErr){}
+    if(!customWalls.length){
+      var legacyWall="";
+      try{ legacyWall=localStorage.getItem(OLD_CUSTOMKEY)||""; }catch(legacyErr){}
+      if(!/^data:/i.test(legacyWall) && /^data:/i.test(wallData)) legacyWall=wallData;
+      if(/^data:/i.test(legacyWall)){
+        var legacyItem={id:"legacy"+Date.now().toString(36), data:legacyWall};
+        customWalls=[legacyItem];
+        try{
+          localStorage.removeItem(OLD_CUSTOMKEY);
+          if(/^data:/i.test(wallData)) localStorage.removeItem(WKEY);
+          localStorage.setItem(CUSTOMKEY, JSON.stringify(customWalls));
+          wallData="custom:"+legacyItem.id;
+          localStorage.setItem(WKEY,wallData);
+        }catch(migrateErr){
+          wallData="custom:"+legacyItem.id;
+        }
+      }
+    }
+    if(wallData==="custom" && customWalls.length) wallData="custom:"+customWalls[0].id;
+    if(wallData.indexOf("custom:")===0 && !findCustomWall(wallData.slice(7))){
+      wallData=customWalls.length ? ("custom:"+customWalls[0].id) : "";
+    }
+    if(wallData && localStorage.getItem(USERKEY)!=="1"){
+      // 已有自定义/手动选择的壁纸：迁移为受保护状态，后续安装更新不再替换
+      localStorage.setItem(USERKEY,"1");
+    }
+  }catch(e){}
   function clamp(v,a,b){ v=Number(v); if(!isFinite(v)) v=a; return Math.max(a,Math.min(b,Math.round(v))); }
   function normPrefs(){
     prefs.glassAlpha=clamp(prefs.glassAlpha,0,100);
@@ -5034,20 +5189,143 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     setVar("--oxy-wall-dim",(prefs.wallDim/100).toFixed(2));
     syncInputs();
   }
+  function presetNameByUrl(url){
+    var m=/wallpapers\/w(\d{2})\.jpg/.exec(url||"");
+    if(!m) return "";
+    for(var i=0;i<PRESETS.length;i++){ if(PRESETS[i].id===m[1]) return PRESETS[i].name; }
+    return "";
+  }
+  function wallUrlNow(){
+    if(wallData==="custom") return customWalls.length ? customWalls[0].data : "";
+    if(wallData.indexOf("custom:")===0){ var cw=findCustomWall(wallData.slice(7)); return cw ? cw.data : ""; }
+    return wallData || "";
+  }
+  function updatePresetActive(){
+    var box=document.getElementById("wallPresets"); if(!box) return;
+    var btns=box.querySelectorAll(".wall-preset");
+    for(var i=0;i<btns.length;i++){
+      var id=btns[i].getAttribute("data-preset");
+      var active=false;
+      if(id.indexOf("custom:")===0) active=(wallData===id);
+      else active=(!!wallData && wallData==="wallpapers/w"+id+".jpg");
+      btns[i].classList.toggle("on", active);
+      btns[i].setAttribute("aria-pressed", active?"true":"false");
+    }
+  }
   function applyWall(){
     var layer=document.getElementById("wallLayer");
     var st=document.getElementById("wallStatus");
-    if(wallData){
+    var url=wallUrlNow();
+    if(url){
       body.classList.add("has-wall");
-      if(layer) layer.style.backgroundImage='url("'+wallData+'")';
-      if(st) st.textContent="已设置";
+      if(layer) layer.style.backgroundImage='url("'+String(url).replace(/"/g,"%22")+'")';
+      if(st){
+        if(wallData.indexOf("custom")===0 || /^data:/i.test(url)) st.textContent="自定义壁纸";
+        else { var pn=presetNameByUrl(url); st.textContent=pn?("预设 · "+pn):"已设置"; }
+      }
     }else{
       body.classList.remove("has-wall");
       if(layer) layer.style.backgroundImage="";
       if(st) st.textContent="默认壁纸";
     }
+    updatePresetActive();
   }
-  applyPrefs(); applyWall();
+  function selectPreset(p){
+    if(!p) return;
+    wallData="wallpapers/w"+p.id+".jpg";
+    try{
+      localStorage.setItem(WKEY,wallData);
+      localStorage.setItem(USERKEY,"1");
+      localStorage.removeItem(AKEY);
+    }catch(e){}
+    applyWall();
+  }
+  function selectCustomWall(item){
+    if(!item) return;
+    wallData="custom:"+item.id;
+    try{
+      localStorage.setItem(WKEY,wallData);
+      localStorage.setItem(USERKEY,"1");
+      localStorage.removeItem(AKEY);
+    }catch(e){}
+    applyWall();
+  }
+  function deleteCustomWall(id){
+    var before=customWalls.length;
+    customWalls=customWalls.filter(function(x){ return x.id!==id; });
+    if(customWalls.length===before) return;
+    persistCustomWalls();
+    if(wallData==="custom:"+id){
+      wallData="";
+      try{ localStorage.removeItem(WKEY); localStorage.setItem(USERKEY,"1"); }catch(e){}
+    }
+    buildPresetGrid(); applyWall();
+    pToast("已删除自定义壁纸");
+  }
+  function addWallCard(box,id,name,sub,thumbUrl,onClick,onDelete){
+    var cell=document.createElement("div"); cell.className="wp-cell";
+    var b=document.createElement("button");
+    b.type="button"; b.className="wall-preset"; b.setAttribute("data-preset",id);
+    var thumb=document.createElement("span"); thumb.className="wp-thumb";
+    thumb.style.backgroundImage='url("'+String(thumbUrl).replace(/"/g,"%22")+'")';
+    var info=document.createElement("span"); info.className="wp-info";
+    var nm=document.createElement("span"); nm.className="wp-name"; nm.textContent=name;
+    var sb=document.createElement("span"); sb.className="wp-sub"; sb.textContent=sub;
+    info.appendChild(nm); info.appendChild(sb);
+    b.appendChild(thumb); b.appendChild(info);
+    b.title=name; b.setAttribute("aria-label",(onDelete?"我的壁纸：":"壁纸预设：")+name); b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",onClick);
+    if(onDelete){
+      var del=document.createElement("button");
+      del.type="button"; del.className="wp-del"; del.title="删除这张壁纸"; del.setAttribute("aria-label","删除"+name); del.textContent="×";
+      del.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); onDelete(); });
+      cell.appendChild(del);
+    }
+    cell.appendChild(b);
+    box.appendChild(cell);
+  }
+  function buildPresetGrid(){
+    var box=document.getElementById("wallPresets"); if(!box) return;
+    var keepLeft=box.scrollLeft||0;
+    box.innerHTML="";
+    customWalls.forEach(function(item,idx){
+      var cid="custom:"+item.id;
+      addWallCard(box,cid,"我的预设 "+(idx+1),"自定义图片",item.data,function(){ selectCustomWall(item); },function(){ deleteCustomWall(item.id); });
+    });
+    PRESETS.forEach(function(p){
+      addWallCard(box,p.id,p.name,"预设 · "+p.id,"wallpapers/t"+p.id+".jpg",function(){ selectPreset(p); });
+    });
+    try{ box.scrollLeft=keepLeft; }catch(e){}
+  }
+  function autoApplyPreset(){
+    if(wallData) return;
+    try{ if(localStorage.getItem(USERKEY)==="1") return; }catch(e){}
+    function useSeed(n){
+      if(wallData) return;
+      try{ if(localStorage.getItem(USERKEY)==="1") return; }catch(e){}
+      if(!(n>=1&&n<=PRESETS.length)) n=1+Math.floor(Math.random()*PRESETS.length);
+      var seen="", stored="";
+      try{ seen=localStorage.getItem(SEEDKEY)||""; stored=localStorage.getItem(AKEY)||""; }catch(e){}
+      if(seen===String(n) && stored){ wallData=stored; applyWall(); return; }
+      var p=PRESETS[n-1];
+      wallData="wallpapers/w"+p.id+".jpg";
+      try{ localStorage.setItem(AKEY,wallData); localStorage.setItem(SEEDKEY,String(n)); }catch(e){}
+      applyWall();
+    }
+    try{
+      fetch("wall_seed.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error("seed"); return r.text(); })
+        .then(function(t){ useSeed(parseInt(String(t).trim(),10)); })
+        .catch(function(){
+          if(wallData) return;
+          try{ if(localStorage.getItem(USERKEY)==="1") return; }catch(e){}
+          var stored=""; try{ stored=localStorage.getItem(AKEY)||""; }catch(e){}
+          if(stored){ wallData=stored; applyWall(); return; }
+          useSeed(0);
+        });
+    }catch(e){ useSeed(0); }
+  }
+  buildPresetGrid();
+  applyPrefs(); applyWall(); autoApplyPreset();
   var map={GlassAlpha:"glassAlpha",BtnAlpha:"btnAlpha",GlassBlur:"glassBlur",Sheen:"sheen",WallBlur:"wallBlur",WallDim:"wallDim"};
   Object.keys(map).forEach(function(n){
     var e=document.getElementById("pref"+n); if(!e) return;
@@ -5057,13 +5335,15 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   if(contourBtn) contourBtn.addEventListener("click",function(){ prefs.contour=!prefs.contour; applyPrefs(); savePrefs(); });
   var themeReset=document.getElementById("themeReset");
   if(themeReset) themeReset.addEventListener("click",function(){ Object.assign(prefs,DEFAULTS); applyPrefs(); savePrefs(); });
-  /* ---------- 壁纸裁剪 ---------- */
-  var crop={img:null,iw:0,ih:0,cw:0,ch:0,base:1,zoom:1,ox:0,oy:0};
+  /* ---------- 壁纸裁剪（支持自由缩小到 0% 完整显示） ---------- */
+  var crop={img:null,iw:0,ih:0,cw:0,ch:0,base:1,zoom:1,minZoom:1,fitZoom:0.92,ox:0,oy:0};
   var cropPtrs=new Map(), cropDrag=null, cropPinch=0;
   function cropClamp(){
     var dw=crop.iw*crop.base*crop.zoom, dh=crop.ih*crop.base*crop.zoom;
-    crop.ox=Math.min(0,Math.max(crop.cw-dw,crop.ox));
-    crop.oy=Math.min(0,Math.max(crop.ch-dh,crop.oy));
+    if(dw<=crop.cw) crop.ox=(crop.cw-dw)/2;
+    else crop.ox=Math.min(0,Math.max(crop.cw-dw,crop.ox));
+    if(dh<=crop.ch) crop.oy=(crop.ch-dh)/2;
+    else crop.oy=Math.min(0,Math.max(crop.ch-dh,crop.oy));
   }
   function cropDraw(){
     if(!crop.img) return;
@@ -5077,9 +5357,22 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var dw=crop.iw*crop.base*crop.zoom, dh=crop.ih*crop.base*crop.zoom;
     ctx.drawImage(crop.img, crop.ox*k, crop.oy*k, dw*k, dh*k);
   }
+  function cropZoomToSlider(z){
+    if(z>=1) return Math.max(100,Math.min(320,Math.round(z*100)));
+    var a=crop.fitZoom||0.92;
+    if(a>=0.999) return Math.round(z*100);
+    return Math.max(0,Math.min(100,Math.round((z-a)/(1-a)*100)));
+  }
+  function cropSliderToZoom(v){
+    v=Number(v)||0;
+    if(v>=100) return Math.min(3.2,v/100);
+    var a=crop.fitZoom||0.92;
+    return Math.max(a, a+(v/100)*(1-a));
+  }
   function cropSetZoom(z, syncUi){
     if(!crop.img) return;
-    z=Math.max(1,Math.min(3.2,Number(z)||1));
+    var minZ=crop.fitZoom||0.05;
+    z=Math.max(minZ,Math.min(3.2,Number(z)||1));
     if(Math.abs(z-crop.zoom)<0.0005){ if(syncUi) cropSyncZoomUi(); return; }
     var cx=crop.cw/2, cy=crop.ch/2, ratio=z/crop.zoom;
     crop.ox=cx-(cx-crop.ox)*ratio;
@@ -5088,10 +5381,11 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     if(syncUi) { cropSyncZoomUi(); cropSyncPanUi(); }
   }
   function cropSyncZoomUi(){
+    var v=cropZoomToSlider(crop.zoom);
     var zm=document.getElementById("cropZoom");
-    if(zm) zm.value=Math.round(crop.zoom*100);
+    if(zm) zm.value=v;
     var zv=document.getElementById("cropZoomVal");
-    if(zv) zv.textContent=Math.round(crop.zoom*100)+"%";
+    if(zv) zv.textContent=v+"%";
   }
   function cropSyncPanUi(){
     ["X","Y"].forEach(function(ax){
@@ -5136,6 +5430,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     cv.width=Math.round(crop.cw*dpr); cv.height=Math.round(crop.ch*dpr);
     crop.img=img; crop.iw=img.naturalWidth||img.width; crop.ih=img.naturalHeight||img.height;
     crop.base=Math.max(crop.cw/crop.iw, crop.ch/crop.ih);
+    crop.minZoom=Math.min(1, Math.min(crop.cw/crop.iw, crop.ch/crop.ih)/crop.base);
+    crop.fitZoom=Math.max(0.05, crop.minZoom*0.92);
     crop.zoom=1;
     crop.ox=(crop.cw-crop.iw*crop.base)/2;
     crop.oy=(crop.ch-crop.ih*crop.base)/2;
@@ -5149,43 +5445,76 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     crop.img=null; cropPtrs.clear(); cropDrag=null; cropPinch=0;
     applyWall();
   }
-  function cropRender(outW){
+  function cropRender(outW, quality){
     var outH=Math.max(1,Math.round(outW*crop.ch/crop.cw));
     var c=document.createElement("canvas"); c.width=outW; c.height=outH;
     var ctx=c.getContext("2d"); var k=outW/crop.cw;
+    ctx.fillStyle="#05070b"; ctx.fillRect(0,0,c.width,c.height);
     ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
     var dw=crop.iw*crop.base*crop.zoom, dh=crop.ih*crop.base*crop.zoom;
     ctx.drawImage(crop.img, crop.ox*k, crop.oy*k, dw*k, dh*k);
-    return c.toDataURL("image/jpeg",0.86);
+    return c.toDataURL("image/jpeg", quality||0.86);
+  }
+  function addCustomWallFromCrop(){
+    if(customWalls.length>=10){ pToast("自定义壁纸最多 10 个，请先删除不用的壁纸"); return null; }
+    var specs=[[800,0.74],[680,0.68],[560,0.62],[460,0.56]];
+    var chosen=null, persisted=false;
+    for(var si=0; si<specs.length; si++){
+      var data=null;
+      try{ data=cropRender(specs[si][0], specs[si][1]); }catch(renderErr){}
+      if(!data) continue;
+      var item={id:"w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), data:data};
+      var next=[item].concat(customWalls).slice(0,10);
+      try{
+        localStorage.setItem(CUSTOMKEY, JSON.stringify(next));
+        customWalls=next; chosen=item; persisted=true; break;
+      }catch(saveErr){
+        if(si===specs.length-1){ customWalls=next; chosen=item; }
+      }
+    }
+    if(!chosen){ pToast("壁纸保存失败，请换一张图片重试"); return null; }
+    wallData="custom:"+chosen.id;
+    try{
+      localStorage.setItem(WKEY,wallData);
+      localStorage.setItem(USERKEY,"1");
+      localStorage.removeItem(AKEY);
+    }catch(e){}
+    buildPresetGrid(); applyWall();
+    var box=document.getElementById("wallPresets"); if(box){ try{ box.scrollLeft=0; }catch(e){} }
+    if(!persisted) pToast("存储空间不足，重启后这张壁纸可能无法保留");
+    return chosen;
   }
   function applyCrop(){
     if(!crop.img) return;
-    var data=null;
-    try{ data=cropRender(1080); localStorage.setItem(WKEY,data); }
-    catch(err){
-      try{ data=cropRender(720); localStorage.setItem(WKEY,data); }
-      catch(err2){ try{ data=cropRender(720); }catch(err3){} }
-    }
-    if(data){ wallData=data; applyWall(); }
+    addCustomWallFromCrop();
     closeCrop();
-    var st=document.getElementById("wallStatus"); if(st && wallData) st.textContent="已设置";
   }
   var wallFile=document.getElementById("wallFile");
+  if(wallFile) wallFile.addEventListener("click",function(e){
+    if(customWalls.length>=10){ e.preventDefault(); pToast("自定义壁纸最多 10 个，请先删除不用的壁纸"); }
+  });
   if(wallFile) wallFile.addEventListener("change",function(){
     var f=wallFile.files && wallFile.files[0]; if(!f) return;
-    if(!/^image\//.test(f.type||"")){ nativeToast("请选择图片文件"); wallFile.value=""; return; }
+    if(customWalls.length>=10){ pToast("自定义壁纸最多 10 个，请先删除不用的壁纸"); wallFile.value=""; return; }
+    var fn=(f.name||"").toLowerCase();
+    if(!/^image\//.test(f.type||"") && !/\.(jpe?g|png|webp|bmp|gif|heic|heif)$/.test(fn)){
+      pToast("请选择图片文件"); wallFile.value=""; return;
+    }
+    if(f.size && f.size>30*1024*1024){
+      pToast("图片太大，请选择 30MB 以内的图片"); wallFile.value=""; return;
+    }
     var fr=new FileReader();
     fr.onload=function(){
       var img=new Image();
       img.onload=function(){ wallFile.value=""; openCrop(img); };
-      img.onerror=function(){ nativeToast("图片读取失败"); wallFile.value=""; };
+      img.onerror=function(){ pToast("图片读取失败，请换 JPG / PNG 图片"); wallFile.value=""; };
       img.src=fr.result;
     };
-    fr.onerror=function(){ nativeToast("图片读取失败"); wallFile.value=""; };
+    fr.onerror=function(){ pToast("图片读取失败"); wallFile.value=""; };
     fr.readAsDataURL(f);
   });
   var cropZoomEl=document.getElementById("cropZoom");
-  if(cropZoomEl) cropZoomEl.addEventListener("input",function(){ cropSetZoom(Number(cropZoomEl.value)/100,true); });
+  if(cropZoomEl) cropZoomEl.addEventListener("input",function(){ cropSetZoom(cropSliderToZoom(cropZoomEl.value),true); });
   var cropPanXEl=document.getElementById("cropPanX");
   if(cropPanXEl) cropPanXEl.addEventListener("input",function(){ cropSetPan("X", cropPanXEl.value); });
   var cropPanYEl=document.getElementById("cropPanY");
@@ -5238,7 +5567,10 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   });
   var wallClear=document.getElementById("wallClear");
   if(wallClear) wallClear.addEventListener("click",function(){
-    wallData=""; try{ localStorage.removeItem(WKEY); }catch(e){}
+    wallData=""; try{
+      localStorage.removeItem(WKEY); localStorage.removeItem(AKEY);
+      localStorage.setItem(USERKEY,"1");
+    }catch(e){}
     var f=document.getElementById("wallFile"); if(f) f.value="";
     applyWall();
   });
