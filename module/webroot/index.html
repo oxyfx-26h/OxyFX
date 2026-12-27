@@ -1109,6 +1109,8 @@ input[type=range].rs-range::-moz-range-thumb{width:24px;height:24px;border-radiu
 }
 @keyframes gxThanksSweep{0%{transform:translateX(-130%)}58%,100%{transform:translateX(130%)}}
 @keyframes gxThanksText{0%{background-position:130% 0}100%{background-position:-130% 0}}
+.update-toast{max-width:90vw;padding:11px 20px;text-align:center}
+.update-toast span{font-size:13.5px;letter-spacing:.04em;white-space:nowrap}
 .diagbox summary{color:rgba(255,255,255,.88)!important}
 .diagbox pre{color:rgba(255,255,255,.64)!important}
 .foot{color:rgba(255,255,255,.58)!important;padding-bottom:8px!important}
@@ -1686,7 +1688,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <button class="brand-btn" id="btnAbout" type="button" aria-label="关于" title="关于">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></svg>
       </button>
-      <span class="ver" id="ver">v1.0.34</span>
+      <span class="ver" id="ver">v1.0.35</span>
     </div>
   </header>
 
@@ -1958,7 +1960,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div>
         <h2>OxyFX</h2>
         <p>启程所需，皆在手边</p>
-        <div class="about-badges"><span id="aboutVer">v1.0.34</span><span id="aboutArch">天玑</span></div>
+        <div class="about-badges"><span id="aboutVer">v1.0.35</span><span id="aboutArch">天玑</span></div>
       </div>
     </div>
     <div class="about-card">
@@ -1984,6 +1986,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 </div>
 
 <div class="thanks-toast" id="thanksToast" role="status" aria-live="polite"><span>感谢支持</span></div>
+<div class="thanks-toast update-toast" id="updateToast" role="status" aria-live="polite"><span id="updateToastText"></span></div>
 
 <div class="detail-mask" id="detailMask" aria-hidden="true">
   <div class="detail-sheet glass" id="detailSheet" role="dialog" aria-modal="true">
@@ -3765,8 +3768,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   /* ================= 在线更新 / 意见反馈 ================= */
   var UPDATE_API = "https://oxyfx-api.pages.dev";
   var UPDATE_CHANNEL = "mtk";
-  var CUR_VER = "";
-  var CUR_CODE = 0;
+  var CUR_VER = "v1.0.35";
+  var CUR_CODE = 10035;
   var updateInfo = null;
   var updateBusy = false;
   var lastHookOn = false;
@@ -3937,6 +3940,16 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var el = document.getElementById("updateStatus");
     if (el) el.textContent = text || "";
   }
+  var updateToastEl = document.getElementById("updateToast"), updateToastText = document.getElementById("updateToastText"), updateToastTimer = 0;
+  function showUpdateToast(text){
+    if (!updateToastEl || !updateToastText) { nativeToast(text); return; }
+    updateToastText.textContent = text;
+    updateToastEl.classList.remove("on");
+    void updateToastEl.offsetWidth;
+    updateToastEl.classList.add("on");
+    clearTimeout(updateToastTimer);
+    updateToastTimer = setTimeout(function(){ updateToastEl.classList.remove("on"); }, 3600);
+  }
   async function checkUpdate(silent) {
     if (updateBusy) return;
     updateBusy = true;
@@ -3950,7 +3963,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       if (!CUR_VER || !CUR_CODE) await ensureCurVersion();
       var info = await fetchLatest();
       var sameAsLatest = !!(info && CUR_VER && info.version && verCmp(CUR_VER, info.version) === 0);
-      var hasNew = !!(info && !sameAsLatest && (verCmp(CUR_VER, info.version) < 0 || Number(info.versionCode || 0) > Number(CUR_CODE || 0)));
+      var newerCode = Number(CUR_CODE || 0) > 0 && Number(info.versionCode || 0) > Number(CUR_CODE || 0);
+      var hasNew = !!(info && !sameAsLatest && (verCmp(CUR_VER, info.version) < 0 || newerCode));
       if (!hasNew) {
         updateInfo = null;
         if (box) box.hidden = true;
@@ -3976,7 +3990,9 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
           notesEl.hidden = !info.notes;
         }
         setUpdateStatus("");
-        if (!silent) {
+        if (silent) {
+          showUpdateToast("发现新版本 " + info.version);
+        } else {
           nativeToast("发现新版本：" + info.version);
           if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e) {} }
         }
@@ -4407,9 +4423,9 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     rsSetRawGr(parseFloat(st.raw_gr || "0"));
 
     document.body.classList.toggle("paused", !(hookOn && buffers > 0));
-    var vv = ver ? ver.replace("version=", "") : "v1.0.34";
+    var vv = ver ? ver.replace("version=", "") : "v1.0.35";
     CUR_VER = vv.indexOf("v") === 0 ? vv : ("v" + vv);
-    CUR_CODE = vcode || 0;
+    CUR_CODE = vcode || CUR_CODE || 0;
     document.getElementById("ver").textContent = CUR_VER;
 
     if (hookOn && buffers > 0) {
@@ -4935,11 +4951,11 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   try { _cachedAct = localStorage.getItem("oxy_last_active") || ""; } catch(e) {}
   if (!(_cachedAct === "off" || PRESETS.some(function(p){ return p[0] === _cachedAct; }) || FQMAP[_cachedAct])) _cachedAct = "vocal";
   render(_cachedAct);
+  setTimeout(function(){ checkUpdate(true); }, 900);
   refresh().then(function(){
     try {
       try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {}
     } catch(e) {}
-    setTimeout(function(){ checkUpdate(true); }, 700);
   }).catch(function(e){
     render("vocal");
     ST.lastErr = "refresh:" + (e && e.message ? e.message : e);
