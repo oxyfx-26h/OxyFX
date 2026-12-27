@@ -93,7 +93,7 @@ PRESET=""
 if [ -f "$PKG" ]; then
     PRESET=$(grep -v '^[[:space:]]*#' "$PKG" 2>/dev/null | grep -v '^[[:space:]]*$' | head -n 1 | tr -d ' \t\r')
 fi
-[ -z "$PRESET" ] && PRESET="vocal"
+[ -z "$PRESET" ] && PRESET="qq:u8373"
 if [ -d "$AUDIOHAL" ]; then
     printf '%s\n' "$PRESET" > "$DST"
     chmod 0666 "$DST"
@@ -349,7 +349,7 @@ case "$ADIR_CTX" in
 esac
 chcon_adir() { [ -e "$1" ] && chcon "$ADIR_CTX" "$1" 2>/dev/null || true; }
 
-DEFAULT_PRESET="vocal"
+DEFAULT_PRESET="qq:u8373"
 if [ -s "$MODDIR/preset.conf" ]; then
     PV=$(grep -v '^[[:space:]]*#' "$MODDIR/preset.conf" 2>/dev/null | grep -v '^[[:space:]]*$' | head -n 1 | tr -d ' \t\r')
     [ -n "$PV" ] && DEFAULT_PRESET="$PV"

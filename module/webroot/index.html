@@ -1688,7 +1688,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <button class="brand-btn" id="btnAbout" type="button" aria-label="关于" title="关于">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></svg>
       </button>
-      <span class="ver" id="ver">v1.0.35</span>
+      <span class="ver" id="ver">v1.0.36</span>
     </div>
   </header>
 
@@ -1960,7 +1960,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div>
         <h2>OxyFX</h2>
         <p>启程所需，皆在手边</p>
-        <div class="about-badges"><span id="aboutVer">v1.0.35</span><span id="aboutArch">天玑</span></div>
+        <div class="about-badges"><span id="aboutVer">v1.0.36</span><span id="aboutArch">天玑</span></div>
       </div>
     </div>
     <div class="about-card">
@@ -2249,7 +2249,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var cur = PRESETS.find(function(p){ return p[0] === current; });
     var qn = QMAP[current];
     var fqn = FQMAP[current];
-    document.getElementById("curName").textContent = cur ? cur[1] : (qn ? qn[0] : (fqn ? fqn[0] : (current === "off" ? "原声 / 关闭" : (current || "未知"))));
+    document.getElementById("curName").textContent = cur ? cur[1] : (qn ? qn[0] : (fqn ? fqn[0] : (current === "off" ? "原声 / 关闭" : (current === "qq:u8373" ? "纯氧动态环绕人声" : (current || "未知")))));
     document.getElementById("curId").textContent = cur ? cur[0] : (current || "—");
     var qcur = document.getElementById("qqCur");
     if (qcur) qcur.textContent = qn ? ("银河音效 · " + (qn[1] === "ugc" ? "达人音效" : "官方音效")) : "";
@@ -3768,8 +3768,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   /* ================= 在线更新 / 意见反馈 ================= */
   var UPDATE_API = "https://oxyfx-api.pages.dev";
   var UPDATE_CHANNEL = "mtk";
-  var CUR_VER = "v1.0.35";
-  var CUR_CODE = 10035;
+  var CUR_VER = "v1.0.36";
+  var CUR_CODE = 10036;
   var updateInfo = null;
   var updateBusy = false;
   var lastHookOn = false;
@@ -4407,7 +4407,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var known = function(x){ return x === "off" || PRESETS.some(function(p){ return p[0] === x; }) || !!QMAP[x] || !!FQMAP[x]; };
     if (!known(active)) active = conf;
     if (active === "flat" || active === "fq:origin") active = "off";
-    if (!known(active)) active = "vocal";
+    if (!known(active)) active = "qq:u8373";
     render(active);
 
     var st = kvLines(stTxt);
@@ -4423,7 +4423,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     rsSetRawGr(parseFloat(st.raw_gr || "0"));
 
     document.body.classList.toggle("paused", !(hookOn && buffers > 0));
-    var vv = ver ? ver.replace("version=", "") : "v1.0.35";
+    var vv = ver ? ver.replace("version=", "") : "v1.0.36";
     CUR_VER = vv.indexOf("v") === 0 ? vv : ("v" + vv);
     CUR_CODE = vcode || CUR_CODE || 0;
     document.getElementById("ver").textContent = CUR_VER;
@@ -4949,7 +4949,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 
   var _cachedAct = "";
   try { _cachedAct = localStorage.getItem("oxy_last_active") || ""; } catch(e) {}
-  if (!(_cachedAct === "off" || PRESETS.some(function(p){ return p[0] === _cachedAct; }) || FQMAP[_cachedAct])) _cachedAct = "vocal";
+  if (!(_cachedAct === "off" || PRESETS.some(function(p){ return p[0] === _cachedAct; }) || FQMAP[_cachedAct] || /^qq:[ru][0-9]{1,6}$/.test(_cachedAct))) _cachedAct = "qq:u8373";
   render(_cachedAct);
   setTimeout(function(){ checkUpdate(true); }, 900);
   refresh().then(function(){
@@ -4957,7 +4957,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {}
     } catch(e) {}
   }).catch(function(e){
-    render("vocal");
+    render("qq:u8373");
     ST.lastErr = "refresh:" + (e && e.message ? e.message : e);
     diagEl.textContent = "诊断初始化失败：" + ST.lastErr;
   });

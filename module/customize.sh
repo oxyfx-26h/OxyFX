@@ -15,3 +15,19 @@ case "$seed" in
 esac
 mkdir -p "$MODPATH/webroot"
 printf '%s\n' "$seed" > "$MODPATH/webroot/wall_seed.txt"
+# 升级/重装时沿用旧模块已选音效；仅首次安装使用包内新默认音效（qq:u8373 纯氧动态环绕人声）
+OLD_PRESET=""
+if [ -f /data/adb/modules/oxyfx/preset.conf ]; then
+  OLD_PRESET=$(grep -v '^[[:space:]]*#' /data/adb/modules/oxyfx/preset.conf 2>/dev/null | grep -v '^[[:space:]]*$' | head -n 1 | tr -d ' \t\r')
+fi
+case "$OLD_PRESET" in
+  qq:*|fq:*)
+    _t=${OLD_PRESET#*:}
+    case "$_t" in ''|*[!A-Za-z0-9_]*) OLD_PRESET="" ;; esac
+    ;;
+  off|bass|vocal|panorama|live|zen|zenscene|power|wide|hifisurround|hall|wilderness|liyin|vinyl|studio|ktv|bathroom|alley|cinema|concert|threed|night|retro|diffsurr) ;;
+  *) OLD_PRESET="" ;;
+esac
+if [ -n "$OLD_PRESET" ]; then
+  printf '# preserved existing preset on upgrade\n%s\n' "$OLD_PRESET" > "$MODPATH/preset.conf"
+fi
