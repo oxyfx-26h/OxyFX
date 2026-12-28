@@ -110,6 +110,8 @@ echo "-- module.prop --"
 cat "$MOD/module.prop" 2>/dev/null
 echo "-- preset.conf --"
 cat "$MOD/preset.conf" 2>/dev/null
+echo "-- tune.conf --"
+cat "$MOD/tune.conf" 2>/dev/null
 echo "-- disable / update dirs --"
 ls -ld "$MOD/disable" /data/adb/modules_update/oxyfx 2>/dev/null
 echo "-- module soundfx dir --"
@@ -120,7 +122,7 @@ head -n 5 "$MOD/system/vendor/lib64/soundfx/qq/index.tsv" 2>/dev/null
 echo "-- module webroot --"
 ls -lZ "$MOD/webroot" 2>&1 | head -60
 echo "-- module key hashes --"
-sha256sum "$MOD/system/vendor/lib64/soundfx/"*.so "$MOD/webroot/index.html" "$MOD/webroot/fqtomato.js" "$MOD/oxyfx.sh" "$MOD/post-fs-data.sh" "$MOD/diag.sh" "$MOD/update.sh" 2>/dev/null
+sha256sum "$MOD/system/vendor/lib64/soundfx/"*.so "$MOD/webroot/index.html" "$MOD/webroot/fqtomato.js" "$MOD/webroot/tune.js" "$MOD/oxyfx.sh" "$MOD/post-fs-data.sh" "$MOD/diag.sh" "$MOD/update.sh" 2>/dev/null
 echo "-- module work dir --"
 ls -laZ "$MOD/work" 2>&1 | head -80
 echo ""
@@ -238,7 +240,7 @@ echo ""
 
 echo "== 9. OxyFX runtime logs =="
 ls -laZ "$ADIR" 2>/dev/null
-for f in "$ADIR/oxyfx_hook_status" "$ADIR/oxyfx_preset" "$ADIR/oxyfx_bypass" "$ADIR/oxyfx_raws" "$ADIR/oxyfx_raws_ir.wav" "$ADIR/oxyfx_hook.log" "$ADIR/oxyfx_aidl.log" "$MOD/work/boot.log" "$MOD/work/activate.log" "$MOD/work/aidl_cfgs.list" "$MOD/work/qti_ifaces.list" "$MOD/work/probe.log"; do
+for f in "$ADIR/oxyfx_hook_status" "$ADIR/oxyfx_preset" "$ADIR/oxyfx_tune" "$ADIR/oxyfx_bypass" "$ADIR/oxyfx_raws" "$ADIR/oxyfx_raws_ir.wav" "$ADIR/oxyfx_hook.log" "$ADIR/oxyfx_aidl.log" "$MOD/work/boot.log" "$MOD/work/activate.log" "$MOD/work/aidl_cfgs.list" "$MOD/work/qti_ifaces.list" "$MOD/work/probe.log"; do
     echo "--- $f ---"
     ls -lZ "$f" 2>/dev/null
     [ -f "$f" ] || continue
@@ -250,7 +252,7 @@ for f in "$ADIR/oxyfx_hook_status" "$ADIR/oxyfx_preset" "$ADIR/oxyfx_bypass" "$A
         *boot.log)
             tail -n 300 "$f" 2>/dev/null
             ;;
-        *audiohal/oxyfx_preset|*audiohal/oxyfx_bypass|*audiohal/oxyfx_raws)
+        *audiohal/oxyfx_preset|*audiohal/oxyfx_tune|*audiohal/oxyfx_bypass|*audiohal/oxyfx_raws)
             head -c 12000 "$f" 2>/dev/null; echo
             ;;
         *)

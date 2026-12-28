@@ -333,6 +333,70 @@ set)
     # (and no audio cut) is needed.
     echo "preset -> $v (hot reload)"
     ;;
+gettune)
+    tok="$2"
+    TUNEMAP="$MODDIR/tune.conf"
+    if [ -z "$tok" ] || [ ! -f "$TUNEMAP" ]; then echo "-"; exit 0; fi
+    awk -F '|' -v t="$tok" '$1 == t { print $2; found=1; exit } END { if (!found) print "-" }' "$TUNEMAP"
+    ;;
+settune)
+    tok="$2"; cfg="$3"
+    [ -z "$tok" ] || [ -z "$cfg" ] && { echo "usage: $0 settune <token> <cfg|->"; exit 1; }
+    case "$tok" in
+    qq:*|fq:*|p:*) ;;
+    *) echo "invalid tune token"; exit 1 ;;
+    esac
+    case "$tok" in
+    *[!A-Za-z0-9_:]*) echo "invalid tune token"; exit 1 ;;
+    esac
+    [ "$cfg" = "-" ] && cfg=""
+    if [ -n "$cfg" ]; then
+        case "$cfg" in
+        Q,*|D,*) ;;
+        *) echo "invalid tune config"; exit 1 ;;
+        esac
+        case "$cfg" in
+        *[!A-Za-z0-9_,.:=+-]*) echo "invalid tune config"; exit 1 ;;
+        esac
+        [ ${#cfg} -lt 1200 ] || { echo "invalid tune config"; exit 1; }
+    fi
+    TUNEMAP="$MODDIR/tune.conf"
+    TUNEDST=/data/vendor/audiohal/oxyfx_tune
+    mkdir -p "$MODDIR" /data/vendor/audiohal 2>/dev/null
+    if [ -f "$TUNEMAP" ]; then
+        awk -F '|' -v t="$tok" '$1 != t' "$TUNEMAP" > "$TUNEMAP.tmp" 2>/dev/null || : > "$TUNEMAP.tmp"
+    else
+        : > "$TUNEMAP.tmp"
+    fi
+    if [ -n "$cfg" ]; then
+        printf '%s|%s\n' "$tok" "$cfg" >> "$TUNEMAP.tmp"
+    fi
+    mv -f "$TUNEMAP.tmp" "$TUNEMAP" || { echo "tune -> failed"; exit 1; }
+    if [ -f "$TUNEDST" ]; then
+        cp -f "$TUNEMAP" "$TUNEDST" || { echo "tune -> failed"; exit 1; }
+    else
+        cp -f "$TUNEMAP" "$TUNEDST" || { echo "tune -> failed"; exit 1; }
+        chmod 0666 "$TUNEDST" 2>/dev/null
+        chown system:audio "$TUNEDST" 2>/dev/null || true
+        chcon "$(get_adir_ctx)" "$TUNEDST" 2>/dev/null
+    fi
+    chmod 0666 "$TUNEDST" 2>/dev/null
+    chown system:audio "$TUNEDST" 2>/dev/null || true
+    # applying a tune is also the normal hot-switch of the same token
+    ptok="$tok"
+    case "$tok" in p:*) ptok="${tok#p:}" ;; esac
+    { echo "# written by oxyfx.sh"; echo "$ptok"; } > "$MODDIR/preset.conf"
+    if [ -f "$DST" ]; then
+        if ! printf '%s\n' "$ptok" > "$DST"; then echo "preset -> failed"; exit 1; fi
+    else
+        if ! printf '%s\n' "$ptok" > "$DST"; then echo "preset -> failed"; exit 1; fi
+        chmod 0666 "$DST"
+        chown system:audio "$DST" 2>/dev/null || true
+        chcon "$(get_adir_ctx)" "$DST" 2>/dev/null
+    fi
+    echo "tune -> saved"
+    echo "preset -> $ptok (hot reload)"
+    ;;
 raws)
     RAWSDST=/data/vendor/audiohal/oxyfx_raws
     case "$2" in
@@ -430,6 +494,6 @@ bypass)
     esac
     ;;
 *)
-    echo "usage: $0 {list|list-qq|list-fq|status|activate|set <id|index|qq:token|fq:id>|raws [OXYRAWS1,...]|bypass on|off}"
+    echo "usage: $0 {list|list-qq|list-fq|status|activate|set <id|index|qq:token|fq:id>|settune <token> <cfg|->|raws [OXYRAWS1,...]|bypass on|off}"
     ;;
 esac

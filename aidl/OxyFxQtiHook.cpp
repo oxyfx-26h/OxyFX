@@ -71,6 +71,8 @@
 #define PRESET_PATH "/data/vendor/audiohal/oxyfx_preset"
 #define RAWS_PATH "/data/vendor/audiohal/oxyfx_raws"
 #define RAWS_CFG_CAP 8192
+#define TUNE_PATH "/data/vendor/audiohal/oxyfx_tune"
+#define TUNE_CFG_CAP 16384
 #define BYPASS_PATH "/data/vendor/audiohal/oxyfx_bypass"
 #define HOOK_LOG_PATH "/data/vendor/audiohal/oxyfx_hook.log"
 #define HOOK_STATUS_PATH "/data/vendor/audiohal/oxyfx_hook_status"
@@ -209,6 +211,8 @@ static atomic_int g_bypass = 0;
 static char g_qq_token[24] = "";
 static char g_raws_cfg[RAWS_CFG_CAP] = "";
 static uint32_t g_raws_gen = 0;
+static char g_tune_cfg[TUNE_CFG_CAP] = "";
+static uint32_t g_tune_gen = 0;
 static atomic_int g_cfg_started = 0;
 
 static int preset_from_file(char *qq_out, size_t qq_cap)
@@ -267,6 +271,24 @@ static int raws_config_from_file(char *out, size_t cap)
     return (int)len;
 }
 
+static int tune_config_from_file(char *out, size_t cap)
+{
+    if (!out || cap < 2) return -1;
+    out[0] = '\0';
+    int fd = open(TUNE_PATH, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return -1;
+    ssize_t n = read(fd, out, cap - 1);
+    close(fd);
+    if (n <= 0) { out[0] = '\0'; return 0; }
+    out[n] = '\0';
+    size_t len = strlen(out);
+    while (len > 0 && (out[len - 1] == '\n' || out[len - 1] == '\r' ||
+                       out[len - 1] == ' ' || out[len - 1] == '\t')) {
+        out[--len] = '\0';
+    }
+    return (int)len;
+}
+
 /* ------------------------------------------------------------------ */
 /* per-stream state and DSP conversion (identical to v3.8.16)          */
 /* ------------------------------------------------------------------ */
@@ -295,6 +317,8 @@ typedef struct {
     void       *raws;
     char        qq_token[24];
     char        qq_tried[24];
+    uint32_t    qq_tune_gen;
+    uint32_t    tune_gen;
     char        raws_text[RAWS_CFG_CAP];
     uint32_t    raws_gen;
     int         raws_on;
@@ -397,10 +421,13 @@ static void cfg_poll_once(void)
     char rbuf[RAWS_CFG_CAP];
     int rn = raws_config_from_file(rbuf, sizeof(rbuf));
     if (rn < 0) rbuf[0] = '\0';
+    char tbuf[TUNE_CFG_CAP];
+    int tn = tune_config_from_file(tbuf, sizeof(tbuf));
+    if (tn < 0) tbuf[0] = '\0';
 
     atomic_store_explicit(&g_bypass, byp, memory_order_relaxed);
 
-    int oldp = -1, newp = -1, qq_changed = 0, raws_changed = 0;
+    int oldp = -1, newp = -1, qq_changed = 0, raws_changed = 0, tune_changed = 0;
     lock_acquire();
     if (pf >= 0) {
         int cur = atomic_load_explicit(&g_preset, memory_order_relaxed);
@@ -420,11 +447,18 @@ static void cfg_poll_once(void)
         g_raws_gen++;
         raws_changed = 1;
     }
+    if (strcmp(tbuf, g_tune_cfg) != 0) {
+        strncpy(g_tune_cfg, tbuf, sizeof(g_tune_cfg) - 1);
+        g_tune_cfg[sizeof(g_tune_cfg) - 1] = 0;
+        g_tune_gen++;
+        tune_changed = 1;
+    }
     lock_release();
 
     if (oldp != -1) hook_log(ANDROID_LOG_INFO, "PRESET_FILE -> %d (was %d)", newp, oldp);
     if (qq_changed) hook_log(ANDROID_LOG_INFO, "PRESET_FILE -> qq:%s", tok);
     if (raws_changed) hook_log(ANDROID_LOG_INFO, "RAWS_CONFIG file_changed len=%zu", strlen(g_raws_cfg));
+    if (tune_changed) hook_log(ANDROID_LOG_INFO, "TUNE_CONFIG file_changed len=%zu", strlen(g_tune_cfg));
 }
 
 static void *oxyfx_cfg_poller(void *unused)
@@ -830,7 +864,9 @@ static void reset_stream_engines_locked(layer_slot_t *s, uint32_t sr)
         s->qq = NULL;
         s->qq_tried[0] = 0;
         s->qq_token[0] = 0;
+        s->qq_tune_gen = 0xffffffffu;
     }
+    s->tune_gen = 0xffffffffu;
     if (s->raws) {
         raws_overlay_destroy((raws_overlay_t *)s->raws);
         s->raws = NULL;
@@ -899,10 +935,15 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
     int p = atomic_load_explicit(&g_preset, memory_order_relaxed);
 
     if (s->fx && s->hdr_ok && s->channels == 2) {
-        if (p != s->fx_preset) {
-            if (p != PRESET_QQ) myfx_set_preset(s->fx, p);
+        int need_base = (p != s->fx_preset);
+        if (need_base) {
             s->fx_preset = p;
             hook_log_defer(ANDROID_LOG_INFO, "PRESET_SWITCH -> %d (layer=%p)", p, s->layer);
+        }
+        if (p != PRESET_QQ && (need_base || s->tune_gen != g_tune_gen)) {
+            myfx_set_preset(s->fx, p);
+            myfx_apply_tuning(s->fx, g_tune_cfg);
+            s->tune_gen = g_tune_gen;
         }
     }
 
@@ -923,10 +964,12 @@ static const void *process_qti_buffer_locked(layer_slot_t *s, const void *buf,
                         s->qq = qqfx_create(s->sample_rate, 2);
                         if (!s->qq) hook_log_defer(ANDROID_LOG_WARN, "QQ_ENGINE_FAIL %s", qqfx_last_error());
                     }
-                    if (s->qq && g_qq_token[0] && strcmp(s->qq_tried, g_qq_token) != 0) {
+                    if (s->qq && g_qq_token[0] &&
+                        (strcmp(s->qq_tried, g_qq_token) != 0 || s->qq_tune_gen != g_tune_gen)) {
                         strncpy(s->qq_tried, g_qq_token, sizeof(s->qq_tried) - 1);
                         s->qq_tried[sizeof(s->qq_tried) - 1] = 0;
-                        int qrc = qqfx_load_token((qqfx_t *)s->qq, g_qq_token);
+                        s->qq_tune_gen = g_tune_gen;
+                        int qrc = qqfx_load_token_ex((qqfx_t *)s->qq, g_qq_token, g_tune_cfg);
                         if (qrc == 0) {
                             strncpy(s->qq_token, g_qq_token, sizeof(s->qq_token) - 1);
                             s->qq_token[sizeof(s->qq_token) - 1] = 0;

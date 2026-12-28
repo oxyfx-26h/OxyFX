@@ -150,6 +150,19 @@ chmod 0666 "$RAWSDST" 2>/dev/null || true
 chown system:audio "$RAWSDST" 2>/dev/null || true
 chcon_adir "$RAWSDST"
 
+# Per-preset tuning overrides (QQ parameters / built-in DSP tuning).
+TUNE_PKG="$MODDIR/tune.conf"
+TUNEDST="$ADIR/oxyfx_tune"
+if [ -f "$TUNE_PKG" ]; then
+    cp -f "$TUNE_PKG" "$TUNEDST" 2>/dev/null || : > "$TUNEDST"
+else
+    : > "$TUNEDST"
+fi
+chmod 0666 "$TUNEDST" 2>/dev/null || true
+chown system:audio "$TUNEDST" 2>/dev/null || true
+chcon_adir "$TUNEDST"
+rm -f "$ADIR/oxyfx_qqedit" 2>/dev/null
+
 # FFT convolver impulse response (must match raws_overlay.cpp's path).
 rm -f "$ADIR/raws_ir.wav" 2>/dev/null
 RAWIR_PKG="$MODDIR/raws_ir.wav"

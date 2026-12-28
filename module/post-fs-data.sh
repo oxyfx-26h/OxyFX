@@ -156,6 +156,22 @@ if [ -d "$AUDIOHAL" ]; then
     echo "raws -> $RAWSDST (len=${#RAWSCFG})" >> "$LOG"
 fi
 
+# Per-preset tuning overrides (QQ parameters / built-in DSP tuning).
+TUNE_PKG="$MODDIR/tune.conf"
+TUNEDST="$AUDIOHAL/oxyfx_tune"
+if [ -d "$AUDIOHAL" ]; then
+    if [ -f "$TUNE_PKG" ]; then
+        cp -f "$TUNE_PKG" "$TUNEDST" 2>/dev/null || : > "$TUNEDST"
+    else
+        : > "$TUNEDST"
+    fi
+    chmod 0666 "$TUNEDST" 2>/dev/null
+    chown system:audio "$TUNEDST" 2>/dev/null || true
+    chcon u:object_r:mtk_audiohal_data_file:s0 "$TUNEDST" 2>/dev/null
+    rm -f "$AUDIOHAL/oxyfx_qqedit" 2>/dev/null
+    echo "tune -> $TUNEDST (len=$(wc -c < "$TUNEDST" 2>/dev/null | tr -d ' '))" >> "$LOG"
+fi
+
 # FFT convolver impulse response (persisted with the module; restored on boot).
 RAWIR_PKG="$MODDIR/raws_ir.wav"
 RAWIRDST="$AUDIOHAL/oxyfx_raws_ir.wav"

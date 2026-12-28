@@ -85,6 +85,12 @@ int         myfx_preset_find(const char *id);
  * re-designed with state preserved). Returns 0 on success. */
 int myfx_set_preset(myfx_t *fx, int index);
 
+/* Apply optional per-preset tuning overrides from a sidecar config:
+ * lines "token|D,<preset-id>,key=val,key=val...". Only the line whose
+ * preset-id matches the current preset is applied. Realtime-safe after
+ * parsing; returns 1 if applied, 0 if no matching line, -1 on error. */
+int myfx_apply_tuning(myfx_t *fx, const char *cfg);
+
 /* Process interleaved stereo float frames in place. Realtime safe:
  * no allocation, no locks, no syscalls. */
 void myfx_process(myfx_t *fx, float *interleaved, size_t frames);

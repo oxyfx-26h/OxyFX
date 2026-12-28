@@ -1822,6 +1822,34 @@ body.oxy-solid-white .detail-meta{border-top-color:rgba(0,0,0,.12)!important}
 body.oxy-solid-white .detail-meta b{color:#15181c!important}
 body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!important;border-color:#0a84ff!important;color:#0b3b74!important}
 </style>
+<style id="oxyfx-tune-style">
+.tune-sheet{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;max-height:88vh!important;display:flex;flex-direction:column;overflow:hidden!important}
+.tune-head{padding-right:38px;flex:none}
+.detail-tune{width:auto;min-width:58px;padding:0 12px;font-size:13px;font-weight:700;height:46px;border-radius:15px;flex:none}
+.tune-body{overflow:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:80px;padding:0 0 8px}
+.tune-group{border:1px solid var(--line);border-radius:14px;margin:10px 0 0;background:rgba(127,127,127,.05);overflow:hidden}
+.tune-group>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:11px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--text)}
+.tune-group>summary::-webkit-details-marker{display:none}
+.tune-group>summary::after{content:"▾";font-size:11px;color:var(--sub);transition:transform .15s}
+.tune-group:not([open])>summary::after{transform:rotate(-90deg)}
+.tune-gcount{font-size:11px;color:var(--sub);font-weight:600;margin-left:6px}
+.tune-row{padding:8px 12px 10px;border-top:1px solid var(--line)}
+.tune-row-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
+.tune-row-name{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tune-row-val{font-size:12px;font-weight:750;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tune-row input[type=range]{display:block;width:100%;height:26px;margin:0;accent-color:#0a84ff;background:transparent}
+.tune-actions{display:flex;gap:10px;padding-top:10px;flex:none}
+.tune-actions .tune-reset{flex:0 0 auto;height:46px;border-radius:15px;padding:0 16px;font-size:14px;font-weight:700}
+.tune-actions .tune-apply{flex:1;height:46px;border-radius:15px}
+.tune-empty{padding:28px 10px;text-align:center;color:var(--sub);font-size:13px}
+body:has(.tune-mask.on) main{opacity:0!important;transition:none!important}
+body.oxy-solid-white .tune-sheet{background-color:#f7f8fb!important;background-image:none!important;color:#15181c!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 14px 44px rgba(0,0,0,.18)!important}
+body.oxy-solid-white .tune-group{border-color:rgba(0,0,0,.1)!important;background-color:rgba(0,0,0,.025)!important}
+body.oxy-solid-white .tune-row{border-top-color:rgba(0,0,0,.08)!important}
+body.oxy-solid-white .tune-row-name{color:#4b5563!important}
+body.oxy-solid-white .tune-row-val{color:#0a84ff!important}
+body.oxy-solid-white .tune-actions .tune-reset{background-color:rgba(255,255,255,.92)!important;background-image:none!important;border:1px solid rgba(0,0,0,.14)!important;color:#15181c!important;box-shadow:none!important}
+</style>
 </head>
 <body data-arch="天玑">
 <script>
@@ -1916,6 +1944,7 @@ body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!import
     <div class="page-head">
       <div><h2>银河音效</h2><p id="qqPageSub">收藏置顶 · 推荐优先</p></div>
       <div class="head-tools">
+        <button class="tool" id="qqTuneBtn" type="button">调音</button>
         <button class="tool" id="qqCfgBtn" type="button">配置</button>
         <button class="tool" id="qqManage" type="button">管理</button>
       </div>
@@ -1975,6 +2004,7 @@ body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!import
     <div class="page-head">
       <div><h2>番茄音乐</h2><p>14 项官方音效风格 · 原声见顶部开关</p></div>
       <div class="head-tools">
+        <button class="tool" id="fqTuneBtn" type="button">调音</button>
         <button class="tool" id="fqFavBtn" type="button">收藏</button>
         <button class="tool" id="fqManageBtn" type="button">管理</button>
       </div>
@@ -1986,6 +2016,7 @@ body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!import
     <div class="page-head">
       <div><h2>自研调音</h2><p>OxyFX 内置 23 种调音风格 · 原声见顶部开关</p></div>
       <div class="head-tools">
+        <button class="tool" id="presetTuneBtn" type="button">调音</button>
         <button class="tool" id="presetFavBtn" type="button">收藏</button>
         <button class="tool" id="presetManageBtn" type="button">管理</button>
       </div>
@@ -2212,7 +2243,23 @@ body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!import
     <div class="detail-meta" id="detailMeta"></div>
     <div class="detail-actions">
       <button class="detail-fav" id="detailFav" type="button" aria-label="收藏"></button>
+      <button class="detail-fav detail-tune" id="detailTune" type="button">调音</button>
       <button class="detail-use" id="detailUse" type="button">立即使用</button>
+    </div>
+  </div>
+</div>
+<div class="detail-mask tune-mask" id="tuneMask" aria-hidden="true">
+  <div class="detail-sheet glass tune-sheet" role="dialog" aria-modal="true" aria-labelledby="tuneName">
+    <div class="sheet-grip"></div>
+    <button class="sheet-close" id="tuneClose" type="button" aria-label="关闭">×</button>
+    <div class="detail-head tune-head">
+      <div class="detail-icon" id="tuneIcon">调</div>
+      <div><div class="detail-type" id="tuneType">调音</div><div class="detail-name" id="tuneName"></div></div>
+    </div>
+    <div class="tune-body" id="tuneBody"></div>
+    <div class="tune-actions">
+      <button class="tool tune-reset" id="tuneReset" type="button">恢复原厂</button>
+      <button class="detail-use tune-apply" id="tuneApply" type="button">应用</button>
     </div>
   </div>
 </div>
@@ -2228,6 +2275,7 @@ body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!import
 <div class="toast" id="toast"></div>
 
 <script src="fqtomato.js"></script>
+<script src="tune.js"></script>
 <script>
 (function(){
   "use strict";
@@ -2621,6 +2669,209 @@ body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!import
     if (mask) { mask.classList.remove("on"); mask.setAttribute("aria-hidden", "true"); }
     document.body.classList.remove("detail-open");
     renderQQ();
+  }
+  var tuneTok = "";
+  var tuneMeta = null;
+  var tuneRows = [];
+  var tuneGroups = [];
+  var tuneName = "";
+  var tuneBusy = false;
+
+  function tuneKind(tok){
+    tok = String(tok || "");
+    if (tok.indexOf("qq:") === 0) return "qq";
+    if (tok.indexOf("fq:") === 0) return "fq";
+    if (tok.indexOf("p:") === 0) return "preset";
+    return "";
+  }
+  function tuneClamp(v, mn, mx){ return v < mn ? mn : (v > mx ? mx : v); }
+  function tuneRoundStep(v, step, mn){
+    var st = step > 0 ? step : 0.01;
+    var q = Math.round((v - mn) / st) * st + mn;
+    var dec = st >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(st) - 1e-9));
+    return Number(q.toFixed(dec));
+  }
+  function tunePos(row, val){
+    var v = tuneClamp(Number(val), row.min, row.max);
+    if (row.log && row.min > 0 && row.max > row.min) {
+      return tuneClamp(Math.log(v / row.min) / Math.log(row.max / row.min) * 1000, 0, 1000);
+    }
+    return row.max > row.min ? tuneClamp((v - row.min) / (row.max - row.min) * 1000, 0, 1000) : 0;
+  }
+  function tuneFromPos(row, pos){
+    var t = tuneClamp(Number(pos), 0, 1000) / 1000;
+    if (row.log && row.min > 0 && row.max > row.min) {
+      var v = row.min * Math.pow(row.max / row.min, t);
+      if (row.unit === "Hz") v = v >= 1000 ? Math.round(v) : Math.round(v * 10) / 10;
+      else v = Math.round(v * 100) / 100;
+      return tuneClamp(v, row.min, row.max);
+    }
+    return tuneClamp(tuneRoundStep(row.min + t * (row.max - row.min), row.step, row.min), row.min, row.max);
+  }
+  function tuneFmtVal(v, unit){
+    if (unit === "Hz") {
+      if (v >= 1000) return (v / 1000).toFixed(v >= 10000 ? 1 : 2).replace(/\.?0+$/, "") + " kHz";
+      return (v >= 100 ? v.toFixed(0) : v.toFixed(1).replace(/\.0$/, "")) + " Hz";
+    }
+    if (unit === "dB") return (v > 0 ? "+" : "") + (Math.abs(v - Math.round(v)) < 0.0005 ? String(Math.round(v)) : v.toFixed(1)) + " dB";
+    if (unit === "°") return v.toFixed(0) + "°";
+    if (unit === "ms") return Math.round(v) + " ms";
+    if (unit === "%") return v.toFixed(0) + "%";
+    if (Math.abs(v - Math.round(v)) < 0.0005) return String(Math.round(v));
+    var s = v.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    return s;
+  }
+  function tuneFmtCfg(v){
+    var n = Number(v);
+    if (!isFinite(n)) n = 0;
+    var s = n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+    if (s === "-0") s = "0";
+    return s;
+  }
+  function tuneBuildMeta(tok){
+    var k = tuneKind(tok);
+    var rows = [], groups = [], gmap = {};
+    var mod = window.OXYFX_TUNE_MOD || {};
+    var meta = null, name = "";
+    function push(row, gkey, glabel){
+      row.gkey = gkey;
+      rows.push(row);
+      if (!gmap[gkey]) {
+        gmap[gkey] = { label: glabel, rows: [] };
+        groups.push(gmap[gkey]);
+      }
+      gmap[gkey].rows.push(row);
+    }
+    if (k === "qq") {
+      var raw = tok.slice(3);
+      var arr = (window.OXYFX_TUNE_QQ || {})[raw];
+      if (!arr || !arr.length) return null;
+      name = tokenDisplay(raw);
+      arr.forEach(function(x){
+        var ae = x[0], tid = x[2];
+        var gl = mod[tid] || ("模块 " + (ae + 1));
+        push({ key: ae + "." + x[1], label: x[4], raw: x[3], def: x[5], min: x[6], max: x[7],
+               step: x[8], unit: x[9], log: !!x[10], cur: x[5] }, ae + "|" + gl, gl);
+      });
+    } else if (k === "fq" || k === "preset") {
+      var d = (window.OXYFX_TUNE_DSP || {})[tok];
+      if (!d || !d.p || !d.p.length) return null;
+      meta = { id: d.id, name: d.name };
+      name = d.name || tokenDisplay(tok);
+      d.p.forEach(function(x){
+        var key = x[0];
+        var isEq = key.indexOf("eq") === 0;
+        push({ key: key, label: x[1], raw: key, def: x[2], min: x[3], max: x[4],
+               step: x[5], unit: x[6], log: false, cur: x[2] },
+             isEq ? "eq" : "tone", isEq ? "十段均衡" : "音色 / 空间 / 动态");
+      });
+    } else {
+      return null;
+    }
+    return { kind: k, tok: tok, name: name, meta: meta, rows: rows, groups: groups };
+  }
+  function tuneRenderBody(){
+    var body = document.getElementById("tuneBody");
+    if (!body) return;
+    var html = "";
+    tuneGroups.forEach(function(g){
+      html += '<details class="tune-group" open><summary><span>' + esc(g.label) +
+        '<span class="tune-gcount">' + g.rows.length + ' 项</span></span></summary>';
+      g.rows.forEach(function(r){
+        html += '<div class="tune-row" data-key="' + esc(r.key) + '">' +
+          '<div class="tune-row-head"><span class="tune-row-name">' + esc(r.label) + '</span>' +
+          '<span class="tune-row-val">' + esc(tuneFmtVal(r.cur, r.unit)) + '</span></div>' +
+          '<input type="range" min="0" max="1000" step="1" value="' + Math.round(tunePos(r, r.cur)) + '" data-key="' + esc(r.key) + '" aria-label="' + esc(r.label) + '">' +
+          '</div>';
+      });
+      html += '</details>';
+    });
+    body.innerHTML = html || '<div class="tune-empty">该音效暂无可调参数</div>';
+  }
+  async function openTune(tok){
+    if (busy || tuneBusy) return;
+    tok = String(tok || "");
+    var built = tuneBuildMeta(tok);
+    if (!built || !built.rows.length) {
+      nativeToast("该音效暂无可调参数");
+      return;
+    }
+    tuneTok = tok; tuneMeta = built.meta || { id: tok, name: built.name };
+    tuneName = built.name; tuneRows = built.rows; tuneGroups = built.groups;
+    try {
+      /* 执行桥可能只回传最后一行，因此让 oxyfx.sh gettune 只输出该 token 的配置单行。 */
+      var saved = one(await q("sh " + MOD + "/oxyfx.sh gettune " + tok));
+      if (saved && saved !== "-") {
+        var arr = saved.split(",");
+        for (var i = 2; i < arr.length; i++) {
+          var kv = arr[i].split("=");
+          if (kv.length !== 2) continue;
+          var v = Number(kv[1]);
+          if (!isFinite(v)) continue;
+          for (var j = 0; j < tuneRows.length; j++) {
+            if (tuneRows[j].key === kv[0]) {
+              tuneRows[j].cur = tuneClamp(v, tuneRows[j].min, tuneRows[j].max);
+              break;
+            }
+          }
+        }
+      }
+    } catch(e) {}
+    document.getElementById("tuneType").textContent = (built.kind === "qq" ? "银河音效调音" : (built.kind === "fq" ? "番茄音乐调音" : "自研调音"));
+    document.getElementById("tuneName").textContent = tuneName;
+    tuneRenderBody();
+    var mask = document.getElementById("tuneMask");
+    mask.classList.add("on");
+    mask.setAttribute("aria-hidden", "false");
+  }
+  function closeTune(){
+    tuneTok = ""; tuneMeta = null; tuneRows = []; tuneGroups = []; tuneName = "";
+    var mask = document.getElementById("tuneMask");
+    if (mask) { mask.classList.remove("on"); mask.setAttribute("aria-hidden", "true"); }
+    var body = document.getElementById("tuneBody");
+    if (body) body.innerHTML = "";
+  }
+  async function applyTune(){
+    if (!tuneTok || !tuneRows.length || busy || tuneBusy) return;
+    var tok = tuneTok, kind = tuneKind(tok), meta = tuneMeta;
+    var changed = [];
+    tuneRows.forEach(function(r){
+      if (Math.abs(r.cur - r.def) > Math.max(1e-5, r.step * 0.25)) changed.push(r);
+    });
+    var cfgArg = "-";
+    if (changed.length) {
+      var id = kind === "qq" ? tok.slice(3) : (meta && meta.id ? meta.id : tok);
+      cfgArg = (kind === "qq" ? "Q," : "D,") + id;
+      changed.forEach(function(r){ cfgArg += "," + r.key + "=" + tuneFmtCfg(r.cur); });
+    }
+    tuneBusy = true;
+    document.body.classList.add("busy");
+    try {
+      var res = await rawExec("sh " + MOD + "/oxyfx.sh settune " + tok + " " + cfgArg);
+      var out = res ? String(res.out || "") : "";
+      var expected = kind === "preset" ? tok.slice(2) : tok;
+      var dst = one(await q("cat /data/vendor/audiohal/oxyfx_preset"));
+      /* Root 执行桥可能只返回 stdout 最后一行（preset -> ...），不能用 tune -> saved 判断失败；
+       * 直接回读实际生效文件和该 token 的已保存配置，避免“实际生效却显示未生效”。 */
+      var savedCfg = one(await q("sh " + MOD + "/oxyfx.sh gettune " + tok));
+      var wantCfg = cfgArg === "-" ? "-" : cfgArg;
+      if (dst !== expected || savedCfg !== wantCfg) {
+        lastNote = "调音失败(" + tok + ")：DST=" + (dst || "空") + " TUNE=" + (savedCfg || "空") + " 输出=" + out.replace(/\s+/g, " ").slice(-120);
+        nativeToast("调音未生效");
+        await refresh();
+        return;
+      }
+      lastNote = "";
+      var okName = tuneName;
+      closeTune();
+      if (detailTok) closeDetail();
+      render(expected);
+      nativeToast("已应用：" + okName);
+      setTimeout(function(){ refresh(); }, 800);
+    } finally {
+      tuneBusy = false;
+      document.body.classList.remove("busy");
+    }
   }
   function syncTabs(){
     document.querySelectorAll(".qtab[data-cat]").forEach(function(b){
@@ -4959,6 +5210,50 @@ body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!import
       var row = findAnyRow(tok);
       if (row) apply(row.id);
     }
+  });
+  document.getElementById("tuneClose").addEventListener("click", closeTune);
+  document.getElementById("tuneMask").addEventListener("click", function(e){ if (e.target === this) closeTune(); });
+  document.getElementById("tuneBody").addEventListener("input", function(e){
+    var el = e.target;
+    if (!el || !el.matches || !el.matches('input[type="range"]')) return;
+    var key = el.getAttribute("data-key");
+    for (var i = 0; i < tuneRows.length; i++) {
+      var r = tuneRows[i];
+      if (r.key !== key) continue;
+      r.cur = tuneFromPos(r, el.value);
+      var rowEl = el.closest ? el.closest(".tune-row") : el.parentNode;
+      var valEl = rowEl ? rowEl.querySelector(".tune-row-val") : null;
+      if (valEl) valEl.textContent = tuneFmtVal(r.cur, r.unit);
+      break;
+    }
+  });
+  document.getElementById("tuneReset").addEventListener("click", function(){
+    if (tuneBusy) return;
+    tuneRows.forEach(function(r){ r.cur = r.def; });
+    tuneRenderBody();
+  });
+  document.getElementById("tuneApply").addEventListener("click", applyTune);
+  document.getElementById("detailTune").addEventListener("click", function(){
+    if (!detailTok || busy || tuneBusy) return;
+    openTune("qq:" + detailTok);
+  });
+  var qqTuneBtn = document.getElementById("qqTuneBtn");
+  if (qqTuneBtn) qqTuneBtn.addEventListener("click", function(){
+    if (busy || tuneBusy) return;
+    if (curId && curId.indexOf("qq:") === 0) openTune(curId);
+    else nativeToast("请先启用一个银河音效");
+  });
+  var fqTuneBtn = document.getElementById("fqTuneBtn");
+  if (fqTuneBtn) fqTuneBtn.addEventListener("click", function(){
+    if (busy || tuneBusy) return;
+    if (curId && curId.indexOf("fq:") === 0) openTune(curId);
+    else nativeToast("请先启用一个番茄音乐音效");
+  });
+  var presetTuneBtn = document.getElementById("presetTuneBtn");
+  if (presetTuneBtn) presetTuneBtn.addEventListener("click", function(){
+    if (busy || tuneBusy) return;
+    if (curId && PRESETS.some(function(p){ return p[0] === curId; })) openTune("p:" + curId);
+    else nativeToast("请先启用一个自研音效");
   });
   document.getElementById("detailClose").addEventListener("click", closeDetail);
   document.getElementById("detailMask").addEventListener("click", function(e){

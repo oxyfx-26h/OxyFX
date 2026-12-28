@@ -611,6 +611,102 @@ int myfx_set_preset(myfx_t *fx, int index)
     return 0;
 }
 
+int myfx_apply_tuning(myfx_t *fx, const char *cfg)
+{
+    if (!fx || !fx->p.id || !fx->p.id[0]) return 0;
+    if (!cfg || !cfg[0]) return 0;
+    const char *id = fx->p.id;
+    size_t idl = strlen(id);
+    const char *p = cfg;
+    while (*p) {
+        const char *e = strchr(p, '\n');
+        size_t len = e ? (size_t)(e - p) : strlen(p);
+        while (len && p[len - 1] == '\r') len--;
+        if (len < idl + 4) { if (!e) break; p = e + 1; continue; }
+        const char *bar = memchr(p, '|', len);
+        if (!bar) { if (!e) break; p = e + 1; continue; }
+        char line[1536];
+        size_t ll = len;
+        if (ll >= sizeof(line)) ll = sizeof(line) - 1;
+        memcpy(line, p, ll);
+        line[ll] = 0;
+        char *rest = strchr(line, '|');
+        if (!rest) { if (!e) break; p = e + 1; continue; }
+        *rest++ = 0;
+        char *save = NULL;
+        char *kind = strtok_r(rest, ",", &save);
+        char *pid = strtok_r(NULL, ",", &save);
+        if (kind && strcmp(kind, "D") == 0 && pid && strcmp(pid, id) == 0) {
+            int applied = 0;
+            char *tok;
+            while ((tok = strtok_r(NULL, ",", &save)) != NULL) {
+                char *eq = strchr(tok, '=');
+                if (!eq) continue;
+                *eq = 0;
+                char *endp = NULL;
+                float v = strtof(eq + 1, &endp);
+                if (!endp || *endp || !isfinite(v)) continue;
+                if (strncmp(tok, "eq", 2) == 0 && tok[2] >= '0' && tok[2] <= '9' && tok[3] == 0) {
+                    int bi = tok[2] - '0';
+                    if (v < -18.0f) v = -18.0f;
+                    if (v > 18.0f) v = 18.0f;
+                    fx->p.eq[bi] = v;
+                    applied = 1;
+                } else if (strcmp(tok, "preamp") == 0) {
+                    if (v < -12.0f) v = -12.0f;
+                    if (v > 12.0f) v = 12.0f;
+                    fx->p.preamp_db = v;
+                    applied = 1;
+                } else if (strcmp(tok, "bass") == 0) {
+                    if (v < 0.0f) v = 0.0f;
+                    if (v > 1.0f) v = 1.0f;
+                    fx->p.bass_harm = v;
+                    applied = 1;
+                } else if (strcmp(tok, "vocal") == 0) {
+                    if (v < 0.0f) v = 0.0f;
+                    if (v > 12.0f) v = 12.0f;
+                    fx->p.vocal_db = v;
+                    applied = 1;
+                } else if (strcmp(tok, "width") == 0) {
+                    if (v < 0.0f) v = 0.0f;
+                    if (v > 3.0f) v = 3.0f;
+                    fx->p.width = v;
+                    applied = 1;
+                } else if (strcmp(tok, "er") == 0) {
+                    if (v < 0.0f) v = 0.0f;
+                    if (v > 0.9f) v = 0.9f;
+                    fx->p.er_mix = v;
+                    applied = 1;
+                } else if (strcmp(tok, "fdn") == 0) {
+                    if (v < 0.0f) v = 0.0f;
+                    if (v > 0.9f) v = 0.9f;
+                    fx->p.fdn_mix = v;
+                    applied = 1;
+                } else if (strcmp(tok, "fdn_size") == 0) {
+                    if (v < 0.2f) v = 0.2f;
+                    if (v > 0.98f) v = 0.98f;
+                    fx->p.fdn_size = v;
+                    applied = 1;
+                } else if (strcmp(tok, "dens") == 0) {
+                    if (v < 0.0f) v = 0.0f;
+                    if (v > 1.0f) v = 1.0f;
+                    fx->p.dens_mix = v;
+                    applied = 1;
+                }
+            }
+            if (applied) {
+                derive(fx, &fx->p);
+                reset_all_state(fx);
+                return 1;
+            }
+            return 0;
+        }
+        if (!e) break;
+        p = e + 1;
+    }
+    return 0;
+}
+
 float myfx_last_gain_reduction_db(const myfx_t *fx)
 {
     if (!fx) return 0.0f;
