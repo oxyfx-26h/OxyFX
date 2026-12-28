@@ -32,6 +32,33 @@ mkdir -p "$WORK"
 # keep WebUI runtime list in sync with the current effect index
 [ -f "$MODDIR/system/vendor/lib64/soundfx/qq/index.tsv" ] && sh "$MODDIR/webroot/manage.sh" sync >/dev/null 2>&1
 VER=$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | cut -d= -f2)
+PROBE_LOG="$WORK/probe.log"
+: > "$PROBE_LOG" 2>/dev/null
+probe(){ echo "$*" >> "$PROBE_LOG" 2>/dev/null; }
+probe "time=$(date '+%F %T %z' 2>/dev/null)"
+probe "module=${VER:-?} platform=mtk"
+probe "self_mnt_ns=$(readlink /proc/self/ns/mnt 2>/dev/null) init_mnt_ns=$(readlink /proc/1/ns/mnt 2>/dev/null)"
+_found_plib=0
+for _pl in /system/lib64/android.hardware.audio.effect-V3-ndk.so /system_ext/lib64/android.hardware.audio.effect-V3-ndk.so /vendor/lib64/android.hardware.audio.effect-V3-ndk.so /odm/lib64/android.hardware.audio.effect-V3-ndk.so /product/lib64/android.hardware.audio.effect-V3-ndk.so; do
+    if [ -f "$_pl" ]; then
+        probe "platform_lib=$_pl sha256=$(sha256sum "$_pl" 2>/dev/null | awk '{print $1}')"
+        _found_plib=1
+    fi
+done
+[ "$_found_plib" = "1" ] || probe "platform_lib=MISSING android.hardware.audio.effect-V3-ndk.so"
+for _hf in /vendor/bin/hw/android.hardware.audio.service-aidl.mediatek /vendor/bin/hw/android.hardware.audio.service-aidl /vendor/bin/hw/android.hardware.audio.service /vendor/lib64/hw/android.hardware.audio.effect.aidl-impl-mediatek.so; do
+    [ -e "$_hf" ] && probe "hal_file=$_hf sha256=$(sha256sum "$_hf" 2>/dev/null | awk '{print $1}')"
+done
+_conf=""
+for _md in /data/adb/modules/* /adb/modules/*; do
+    [ -d "$_md" ] || continue
+    _bn=${_md##*/}
+    case "$_bn" in
+        oxyfx) ;;
+        *ViPER*|*viper*|*v4a*|*V4A*) _conf="$_conf $_bn" ;;
+    esac
+done
+probe "conflict_modules=${_conf:-none}"
 echo "boot module version=${VER:-?}  at $(date '+%F %T')" >> "$LOG"
 echo "aidl ABI: V3 (android.hardware.audio.effect-V3-ndk.so), platform lib: $(ls /system/lib64/android.hardware.audio.effect-V3-ndk.so 2>/dev/null || echo MISSING)" >> "$LOG"
 
@@ -94,6 +121,7 @@ if [ -d "$AUDIOHAL" ]; then
         chown system:audio "$L" 2>/dev/null || true
         chcon u:object_r:mtk_audiohal_data_file:s0 "$L" 2>/dev/null
     done
+    rm -f "$AUDIOHAL/oxyfx_bypass" 2>/dev/null
     echo "preset=$PRESET -> $DST" >> "$LOG"
 else
     echo "preset: $AUDIOHAL missing, canonical preset not written" >> "$LOG"
@@ -142,36 +170,115 @@ if [ -f "$RAWIR_PKG" ]; then
 fi
 
 # --------------------------------------------- effect libs (self mount)
+SRC=/vendor/lib64/soundfx
+MODSFX="$MODDIR/system/vendor/lib64/soundfx"
+MODLIB_AIDL="$MODSFX/$LIBNAME_AIDL"
+MERGED="$WORK/soundfx_dir"
+# v1.0.43: 清理 OxyFX 自己在 /vendor/lib64/soundfx 上遗留的失效挂载层。
+# 旧版把 work/soundfx_dir 作为 bind 源；模块在线升级后旧镜像目录被删除，挂载的
+# root 变成 "...//deleted"，路径查找 ENOENT，之后新的 bind 都会失败。
+# 只卸载 OxyFX 自己留下的失效挂载层（root 带 /deleted）。
+# 绝不能卸载仍有效的层，也不能按 *"/oxyfx/"* 一刀切：临时 root 的模块
+# 挂载/overlay 源路径也可能在模块目录下，卸掉它会把整个模块挂载弄没，
+# 表现为模块不生效、配置入口消失。其它层（stock/V4A/临时 root）都不动。
+_cleanup_stale_soundfx_layer() {
+    _n=0
+    while [ "$_n" -lt 8 ]; do
+        _r=$(awk -v m="$SRC" '$5 == m {r=$4} END {print r}' /proc/self/mountinfo 2>/dev/null)
+        [ -n "$_r" ] || break
+        case "$_r" in
+            *"/oxyfx/"*"/deleted"|*"/oxyfx//deleted") ;;
+            *) break ;;
+        esac
+        echo "soundfx stale own layer: umount $SRC root=$_r" >> "$LOG"
+        if ! umount "$SRC" 2>>"$LOG"; then
+            if ! umount -l "$SRC" 2>>"$LOG"; then
+                echo "ERROR soundfx stale layer umount failed root=$_r" >> "$LOG"
+                break
+            fi
+        fi
+        _n=$((_n + 1))
+    done
+    [ "$_n" -gt 0 ] && echo "soundfx stale layers removed: $_n" >> "$LOG"
+}
+_cleanup_stale_soundfx_layer
 i=0
-while [ ! -d /vendor/lib64/soundfx ] && [ $i -lt 10 ]; do
+while [ ! -d "$SRC" ] && [ $i -lt 10 ]; do
     sleep 1
     i=$((i + 1))
 done
-
-SRC=/vendor/lib64/soundfx
-MODLIB_AIDL="$MODDIR/system/vendor/lib64/soundfx/$LIBNAME_AIDL"
-MERGED="$WORK/soundfx_dir"
-if mount | grep -q " $SRC "; then
-    echo "lib: already mounted on $SRC" >> "$LOG"
-elif [ ! -d "$SRC" ]; then
-    echo "lib: $SRC not found" >> "$LOG"
-elif [ ! -f "$MODLIB_AIDL" ]; then
-    echo "lib: MISSING AIDL lib in module ($MODLIB_AIDL)" >> "$LOG"
-else
-    rm -rf "$MERGED"
+# Merge /vendor/lib64/soundfx without unmounting other modules (e.g. V4A).
+# If another module already bind-mounted this directory, copy the currently
+# visible contents, strip old OxyFX payload, copy the current module payload,
+# then stack a new bind mount above it.
+_v4a_present=0
+for _d in /data/adb/modules/*ViPER* /adb/modules/*ViPER* /data/adb/modules/*v4a* /data/adb/modules/*V4A*; do
+    [ -d "$_d" ] && _v4a_present=1 && break
+done
+if [ "$_v4a_present" = "1" ] && ! ls "$SRC"/libv4a*.so >/dev/null 2>&1; then
+    _w=0
+    while [ "$_w" -lt 8 ] && ! ls "$SRC"/libv4a*.so >/dev/null 2>&1; do
+        sleep 1
+        _w=$((_w + 1))
+    done
+    echo "soundfx waited ${_w}s for ViPER4Android mount (visible=$(ls "$SRC"/libv4a*.so >/dev/null 2>&1 && echo 1 || echo 0))" >> "$LOG"
+fi
+_sndfx_mounted=0
+if mount 2>/dev/null | grep -q "on $SRC type "; then
+    _sndfx_mounted=1
+fi
+_old_src=$(mount 2>/dev/null | grep "on $SRC type " | tail -n 1 | sed 's/ on .*//')
+_had_v4a=0
+ls "$SRC"/libv4a*.so >/dev/null 2>&1 && _had_v4a=1
+echo "soundfx pre-state mounted=$_sndfx_mounted top_source=${_old_src:-none} v4a_lib=$_had_v4a" >> "$LOG"
+probe "soundfx_pre_mounted=$_sndfx_mounted top_source=${_old_src:-none} v4a_lib=$_had_v4a"
+# Idempotent re-activation: temporary-root "重新激活" runs this script again.
+# If the visible payload is already the module's exact copy AND our merged dir
+# is already the topmost mount, skip re-binding so repeated activation never
+# accumulates bind layers (uninstall peels layers by mountinfo source).
+_top_root=$(awk -v m="$SRC" '$5 == m {r=$4} END {print r}' /proc/self/mountinfo 2>/dev/null)
+_vis_sha=$(sha256sum "$SRC/$LIBNAME_AIDL" 2>/dev/null | awk '{print $1}')
+_mod_sha=$(sha256sum "$MODLIB_AIDL" 2>/dev/null | awk '{print $1}')
+_stack_done=0
+case "$_top_root" in
+    */oxyfx/work/soundfx_dir*)
+        if [ -n "$_vis_sha" ] && [ "$_vis_sha" = "$_mod_sha" ] && [ -f "$SRC/libSuperSound3.so" ] && [ -f "$SRC/qq/index.tsv" ]; then
+            _stack_done=1
+        fi ;;
+esac
+if [ "$_stack_done" = "1" ]; then
+    echo "lib: already stacked (top=$_top_root, sha match $_mod_sha), skip re-bind" >> "$LOG"
+    probe "soundfx_stacked=1 idempotent=1 lib_sha=$_mod_sha"
+elif [ -d "$SRC" ] && [ -f "$MODLIB_AIDL" ] && [ -f "$MODSFX/libSuperSound3.so" ] && [ -d "$MODSFX/qq" ]; then
+    # Build into the stable mirror path when it is not a bind source in this
+    # boot (normal reboot rebuild, no accumulation); if it is still mounted
+    # (same-boot temp-root reactivation with changed payload), use a fresh
+    # path and stack on top instead of deleting an active mount source.
+    MERGED="$WORK/soundfx_dir"
+    _need_new=0
+    for _r in $(awk -v m="$SRC" '$5 == m {print $4}' /proc/self/mountinfo 2>/dev/null); do
+        _rmnt="${MERGED#/data}"
+        case "$_r" in
+            "$MERGED"|"$_rmnt"|"$MERGED//deleted"|"$_rmnt//deleted") _need_new=1 ;;
+        esac
+    done
+    if [ "$_need_new" = "1" ]; then
+        _bt=$(date +%s 2>/dev/null || echo 0)
+        MERGED="$WORK/soundfx_dir_${_bt}_$$"
+        _mi=0
+        while [ -e "$MERGED" ]; do _mi=$((_mi + 1)); MERGED="$WORK/soundfx_dir_${_bt}_$$_${_mi}"; done
+    else
+        rm -rf "$MERGED" 2>/dev/null
+    fi
     mkdir -p "$MERGED" 2>>"$LOG"
-    ORIG_N=$(ls "$SRC" 2>/dev/null | wc -l)
     cp -rf "$SRC"/. "$MERGED"/ 2>>"$LOG"
-    # Mirror the whole module soundfx tree (libmyfx_aidl.so, libSuperSound3.so
-    # and qq/ effect packages) into the bind-mounted dir.
-    MODSFX="$MODDIR/system/vendor/lib64/soundfx"
+    # Drop OxyFX-owned entries copied from an older mount, keep other modules.
+    rm -rf "$MERGED/$LIBNAME_AIDL" "$MERGED/libSuperSound3.so" "$MERGED/qq" 2>/dev/null
     cp -rf "$MODSFX"/. "$MERGED"/ 2>>"$LOG"
     find "$MERGED" -type d -exec chmod 0755 {} + 2>/dev/null
-    chmod 0644 "$MERGED/$LIBNAME_AIDL" 2>/dev/null
-    chmod 0644 "$MERGED/libSuperSound3.so" 2>/dev/null
-    NEW_N=$(ls "$MERGED" 2>/dev/null | wc -l)
-    if [ "$NEW_N" -lt "$ORIG_N" ] || [ ! -f "$MERGED/$LIBNAME_AIDL" ] || [ ! -f "$MERGED/libSuperSound3.so" ] || [ ! -f "$MERGED/qq/index.tsv" ]; then
-        echo "lib: mirror copy FAILED (orig=$ORIG_N new=$NEW_N), skip bind" >> "$LOG"
+    chmod 0644 "$MERGED/$LIBNAME_AIDL" "$MERGED/libSuperSound3.so" 2>/dev/null
+    if [ ! -f "$MERGED/$LIBNAME_AIDL" ] || [ ! -f "$MERGED/libSuperSound3.so" ] || [ ! -f "$MERGED/qq/index.tsv" ]; then
+        echo "lib: mirror copy FAILED (payload incomplete), skip bind" >> "$LOG"
     else
         REF=""
         for f in "$SRC"/*.so; do [ -e "$f" ] && REF="$f" && break; done
@@ -182,16 +289,21 @@ else
         case "$LCTX" in u:object_r:*:s0) ;; *) LCTX="u:object_r:vendor_file:s0" ;; esac
         chcon -R "$LCTX" "$MERGED" 2>>"$LOG" || echo "chcon lib ctx $LCTX failed" >> "$LOG"
         if mount -o bind "$MERGED" "$SRC" 2>>"$LOG"; then
-            if [ -e "$SRC/$LIBNAME_AIDL" ]; then
-                QQN=0; [ -d "$SRC/qq" ] && QQN=$(ls "$SRC/qq" 2>/dev/null | wc -l)
-                echo "lib: bind mounted, $SRC/$LIBNAME_AIDL visible (files=$NEW_N/$ORIG_N, qq=$QQN, ctx=$LCTX)" >> "$LOG"
+            _vis_sha=$(sha256sum "$SRC/$LIBNAME_AIDL" 2>/dev/null | awk '{print $1}')
+            _mod_sha=$(sha256sum "$MODLIB_AIDL" 2>/dev/null | awk '{print $1}')
+            if [ -n "$_vis_sha" ] && [ "$_vis_sha" = "$_mod_sha" ] && [ -f "$SRC/libSuperSound3.so" ] && [ -d "$SRC/qq" ]; then
+                QQN=$(ls "$SRC/qq" 2>/dev/null | wc -l)
+                echo "lib: stacked bind ok, $SRC/$LIBNAME_AIDL visible (sha=$_mod_sha, qq=$QQN, ctx=$LCTX, v4a=$_had_v4a->$(ls "$SRC"/libv4a*.so >/dev/null 2>&1 && echo 1 || echo 0), mirror=$MERGED)" >> "$LOG"
+                probe "soundfx_stacked=1 lib_sha=$_mod_sha qq=$QQN ctx=$LCTX v4a_visible=$(ls "$SRC"/libv4a*.so >/dev/null 2>&1 && echo 1 || echo 0)"
             else
-                echo "lib: bind mounted but $LIBNAME_AIDL still missing" >> "$LOG"
+                echo "ERROR soundfx bind present but visible libmyfx_aidl.so mismatch (vis=${_vis_sha:-none} module=${_mod_sha:-none})" >> "$LOG"
             fi
         else
-            echo "lib: bind mount FAILED" >> "$LOG"
+            echo "lib: bind mount FAILED (mirror=$MERGED, existing mounts left untouched)" >> "$LOG"
         fi
     fi
+else
+    echo "lib: $SRC or module soundfx payload missing" >> "$LOG"
 fi
 
 # ------------------------------------------------- AIDL effects config
@@ -199,18 +311,35 @@ fi
 # Keep the proven PMB110 paths first, then discover the real file on other
 # ColorOS/MTK layouts (for example older OPPO devices upgraded to ColorOS 17).
 discover_aidl_configs() {
-    for _f in /odm/etc/audio/audio_effects_config.xml \
-              /vendor/etc/audio_effects_config.xml \
+    # Runtime discovery: fixed known locations first, then scan active ROM config roots.
+    for _f in /vendor/etc/audio_effects_config.xml \
+              /odm/etc/audio_effects_config.xml \
+              /odm/etc/audio/audio_effects_config.xml \
+              /vendor/etc/audio/audio_effects_config.xml \
               /my_product/etc/audio_effects_config.xml \
+              /my_heytap/etc/audio_effects_config.xml \
+              /system_ext/etc/audio_effects_config.xml \
+              /product/etc/audio_effects_config.xml \
               /system/etc/audio_effects_config.xml \
-              /odm/etc/audio_effects_config.xml; do
+              /system/product/etc/audio_effects_config.xml; do
         [ -f "$_f" ] && printf '%s\n' "$_f"
     done
-    for _d in /odm /vendor /my_product /my_heytap /system_ext /product /system/etc /system/product/etc; do
+    for _d in /odm/etc /vendor/etc /my_product/etc /my_heytap/etc /system_ext/etc /product/etc /system/etc /system/product/etc; do
         [ -d "$_d" ] || continue
-        find "$_d" -maxdepth 4 \( -type f -o -type l \) -name 'audio_effects_config.xml' 2>/dev/null
+        find "$_d" -maxdepth 5 \( -type f -o -type l \) -name 'audio_effects_config.xml' 2>/dev/null
     done
 }
+# Remove only a topmost XML bind whose source was deleted (e.g. module update
+# replaced work/) and that would otherwise hide the original config path.
+for _m in $(awk '$4 ~ /\/oxyfx\// && $4 ~ /\/deleted$/ && $5 ~ /\.xml$/ {print $5}' /proc/self/mountinfo 2>/dev/null | sort -u); do
+    _tr=$(awk -v m="$_m" '$5 == m {r=$4} END {print r}' /proc/self/mountinfo 2>/dev/null)
+    case "$_tr" in
+        *"/oxyfx/"*"/deleted")
+            umount "$_m" 2>/dev/null || umount -l "$_m" 2>/dev/null
+            echo "unmounted stale deleted aidl xml: $_m (root=$_tr)" >> "$LOG"
+            ;;
+    esac
+done
 # Deduplicate and keep a manifest for activation/status/WebUI and uninstall.
 CFG_LIST=$(discover_aidl_configs | awk '!seen[$0]++' | tr '\n' ' ')
 : > "$WORK/aidl_cfgs.list" 2>/dev/null
@@ -254,6 +383,14 @@ for CFG in $CFG_LIST; do
     patched_any=1
 done
 [ "$patched_any" = "1" ] || echo "no audio_effects_config.xml found" >> "$LOG"
+if [ -n "$CFG_LIST" ]; then
+    for _f in $CFG_LIST; do
+        probe "aidl_cfg=$_f oxyfx=$(grep -c 'oxyfx_aidl' "$_f" 2>/dev/null || true)"
+    done
+else
+    probe "aidl_cfg=NONE"
+fi
+probe "soundfx_mountinfo=$(grep -c ' /vendor/lib64/soundfx ' /proc/1/mountinfo 2>/dev/null || true)"
 
 # -------------------------------------- framework audio_effects.xml
 # v3.4.0: the framework config is left COMPLETELY untouched on purpose.

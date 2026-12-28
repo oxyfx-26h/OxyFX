@@ -82,6 +82,7 @@ webinfo)
     _f VER grep '^version=' "$MODDIR/module.prop"
     _f VCODE grep '^versionCode=' "$MODDIR/module.prop"
     _f ST cat /data/vendor/audiohal/oxyfx_hook_status
+    _f BYPASS cat /data/vendor/audiohal/oxyfx_bypass
     _f HLOG tail -n 12 /data/vendor/audiohal/oxyfx_hook.log
     _f VND_C grep -c oxyfx /proc/1/root/vendor/etc/audio_effects_config.xml
     _f ODM_C grep -c oxyfx /proc/1/root/odm/etc/audio_effects_config.xml
@@ -91,6 +92,8 @@ webinfo)
     _f CFG_N printf '%s' "$_cfg_n"
     _f CFG_HITS printf '%s' "$_cfg_hits"
     _f CFG_FOUND cat "$MODDIR/work/aidl_cfgs.list"
+    _f PROBE cat "$MODDIR/work/probe.log"
+    _f V4A ls /proc/1/root/vendor/lib64/soundfx/libv4a_aidl.so
     _f AF_L grep -c . /data/vendor/audiohal/oxyfx_hook.log
     _f AMNT grep -c ' /vendor/lib64/soundfx ' /proc/1/mountinfo
     _f ACTLOG tail -n 20 "$MODDIR/work/activate.log"
@@ -152,10 +155,13 @@ activate)
     fi
 
     _is_qti=0
-    if [ -f /vendor/lib64/hw/libaudiocorehal.qti.so ] || [ -f /vendor/lib64/libaudiocorehal.qti.so ] || [ -f /vendor/bin/hw/audiohalservice.qti ]; then
-        _is_qti=1
+    for _qf in /vendor/lib64/hw/libaudiocorehal.qti.so /vendor/lib64/libaudiocorehal.qti.so /vendor/bin/hw/audiohalservice.qti /vendor/bin/hw/android.hardware.audio.service-aidl.qti; do
+        [ -f "$_qf" ] && _is_qti=1 && break
+    done
+    if [ "$_is_qti" != "1" ]; then
+        if find /vendor/lib64 /vendor/bin/hw -maxdepth 3 -type f -name '*audiocorehal*qti*.so' 2>/dev/null | grep -q .; then _is_qti=1; fi
     fi
-    if [ -e /vendor/bin/hw/android.hardware.audio.service-aidl.mediatek ] && [ ! -f /vendor/lib64/hw/libaudiocorehal.qti.so ]; then
+    if [ -e /vendor/bin/hw/android.hardware.audio.service-aidl.mediatek ] && [ ! -f /vendor/lib64/hw/libaudiocorehal.qti.so ] && [ ! -f /vendor/lib64/libaudiocorehal.qti.so ]; then
         _is_qti=0
     fi
     if [ "$_is_qti" = "1" ]; then
@@ -210,13 +216,24 @@ activate)
         exit 1
     fi
     sleep 2
-    _svc=$(getprop init.svc.vendor.audio-hal-aidl 2>/dev/null | tr -d '\r\n')
-    echo "hal_service: init.svc.vendor.audio-hal-aidl=${_svc:-empty}" >> "$LOG" 2>/dev/null
+    _svc=""; _svc_key=""
+    for _k in init.svc.vendor.audio-hal-aidl init.svc.vendor.audio-hal init.svc.audio-hal-aidl init.svc.audio-hal; do
+        _v=$(getprop "$_k" 2>/dev/null | tr -d '\r\n')
+        if [ "$_v" = "running" ]; then _svc="$_v"; _svc_key="$_k"; break; fi
+        if [ -z "$_svc" ] && [ -n "$_v" ]; then _svc="$_v"; _svc_key="$_k"; fi
+    done
+    echo "hal_service: ${_svc_key:-unknown}=${_svc:-empty}" >> "$LOG" 2>/dev/null
     if [ "$_svc" != "running" ]; then
-        echo "激活失败：音频服务未起来（init.svc.vendor.audio-hal-aidl=${_svc:-空}）"
+        echo "激活失败：音频服务未起来（${_svc_key:-audio-hal}=${_svc:-空}）"
         echo "---- activate.log 尾部 ----"
         tail -n 25 "$LOG" 2>/dev/null
         exit 1
+    fi
+    _hst=$(cat /data/vendor/audiohal/oxyfx_hook_status 2>/dev/null)
+    if echo "$_hst" | grep -q 'hook=1' && echo "$_hst" | grep -q 'installed=1'; then
+        echo "实际接入：Hook 已安装（播放音频后查看实时处理帧数）"
+    else
+        echo "实际接入：Hook 尚未完成加载，请播放音频后刷新页面；若持续为 0 请查看诊断日志"
     fi
     echo "激活成功：全局挂载与配置已生效，音频服务已重新加载（running）。"
     echo "---- activate.log 尾部 ----"
@@ -243,7 +260,7 @@ status)
         if [ -f "$_xf" ] && grep -q oxyfx_aidl "$_xf" 2>/dev/null; then _st_xml=1; break; fi
     done
     if [ "$_st_mnt" = "1" ] && [ "$_st_xml" = "1" ]; then
-        echo "activation: ACTIVE (init_mount=1 init_xml=1)"
+        echo "activation: MOUNTED_CONFIG_READY (init_mount=1 init_xml=1; actual_processing见下)"
     else
         echo "activation: INACTIVE (init_mount=$_st_mnt init_xml=$_st_xml)"
     fi
@@ -269,9 +286,17 @@ status)
     echo "== activate.log tail =="
     tail -n 20 "$MODDIR/work/activate.log" 2>/dev/null || echo "(no activate.log)"
     echo "== hook status =="
-    cat /data/vendor/audiohal/oxyfx_hook_status 2>/dev/null || echo "(no status yet)"
+    _hst=$(cat /data/vendor/audiohal/oxyfx_hook_status 2>/dev/null)
+    [ -n "$_hst" ] && echo "$_hst" || echo "(no status yet)"
+    case "$_hst" in
+        *"hook=1"*"installed=1"*"buffers=0 "*) echo "actual_processing: HOOK_READY_NO_AUDIO_YET" ;;
+        *"hook=1"*"installed=1"*) echo "actual_processing: PROCESSING_OR_ACTIVE" ;;
+        *) echo "actual_processing: NOT_LOADED" ;;
+    esac
     echo "== hook log tail =="
     tail -n 20 /data/vendor/audiohal/oxyfx_hook.log 2>/dev/null || echo "(no hook log)"
+    echo "== runtime probe =="
+    cat "$MODDIR/work/probe.log" 2>/dev/null || echo "(no probe.log)"
     ;;
 set)
     v="$2"

@@ -1,19 +1,38 @@
 #!/system/bin/sh
 # OxyFX 统一只读诊断脚本（MTK 天玑 / QTI 骁龙通用）
-# 用法：su -c 'sh /data/adb/modules/oxyfx/diag.sh'
-# 只读取系统与模块信息并输出到 stdout；WebUI 提交反馈时也会调用本脚本。
+# 只读取系统与模块信息并输出；WebUI 提交反馈时也会调用本脚本。
 # SPDX-License-Identifier: Apache-2.0
-
-exec 2>&1
+#
+# 用法：
+#   su -c 'sh /data/adb/modules/oxyfx/diag.sh'           整份输出到 stdout
+#   sh diag.sh /path/xxx.txt                              整份输出写入该文件（WebUI 反馈用）
+#   sh diag.sh --chunk=N                                  只输出反馈文件第 N 块（20 行，换行用 \035 连成单行）
+#
+# WebUI 反馈为什么要落盘再分块读：KSU/SukiSU 的 JS exec 桥在多行 stdout 时只保留
+# 最后一行，直接 sh diag.sh 只会拿回末尾的 "== diag done =="；改成 diag.sh 自己写
+# 文件，再按 20 行一块、单行化读回，WebUI 拼接还原换行。
 MOD=${OXYFX_MODDIR:-/data/adb/modules/oxyfx}
+DIAG_FILE="$MOD/work/feedback_diag.txt"
+case "${1:-}" in
+    --chunk=*)
+        _cn=${1#--chunk=}
+        _clo=$(( _cn * 20 + 1 ))
+        _chi=$(( _clo + 19 ))
+        sed -n "${_clo},${_chi}p" "$DIAG_FILE" 2>/dev/null | tr '\n' '\035'
+        exit 0
+        ;;
+    /?*.txt|/?*.log)
+        DIAG_FILE="$1"
+        mkdir -p "${DIAG_FILE%/*}" 2>/dev/null
+        exec > "$DIAG_FILE" 2>&1
+        ;;
+    *)
+        exec 2>&1
+        ;;
+esac
 ADIR=/data/vendor/audiohal
-PLAT=mtk
-if [ -f /vendor/bin/hw/android.hardware.audio.service-aidl.mediatek ]; then
-    PLAT=mtk
-elif [ -f /vendor/bin/hw/audiohalservice.qti ] || [ -f /vendor/lib64/hw/libaudiocorehal.qti.so ] || [ -f /vendor/lib64/libaudiocorehal.qti.so ] || [ -f /vendor/lib64/soundfx/libmyfx_qti.so ]; then
-    PLAT=qti
-fi
-
+PLAT=qti
+# 骁龙专用包固定标记 qti
 tmo() {
     _tmo_s="$1"; shift
     if command -v timeout >/dev/null 2>&1; then
@@ -30,6 +49,33 @@ echo "root=$(id 2>&1)"
 echo "module_dir=$MOD"
 echo "module_version=$(grep '^version=' "$MOD/module.prop" 2>/dev/null | cut -d= -f2)"
 echo "module_vcode=$(grep '^versionCode=' "$MOD/module.prop" 2>/dev/null | cut -d= -f2)"
+echo ""
+
+echo "== 0. Runtime probe =="
+echo "-- work/probe.log --"
+cat "$MOD/work/probe.log" 2>/dev/null || echo "(no probe.log)"
+echo "-- discovered manifests --"
+for _mf in "$MOD/work/aidl_cfgs.list" "$MOD/work/qti_ifaces.list"; do
+    echo "--- $_mf ---"
+    cat "$_mf" 2>/dev/null || echo "(none)"
+done
+echo "-- platform libs --"
+for _pl in /system/lib64/android.hardware.audio.effect-V3-ndk.so /system_ext/lib64/android.hardware.audio.effect-V3-ndk.so /vendor/lib64/android.hardware.audio.effect-V3-ndk.so /odm/lib64/android.hardware.audio.effect-V3-ndk.so /product/lib64/android.hardware.audio.effect-V3-ndk.so; do
+    [ -f "$_pl" ] && echo "platform_lib=$_pl sha256=$(sha256sum "$_pl" 2>/dev/null | awk '{print $1}')"
+done
+echo "-- HAL fingerprints --"
+for _hf in /vendor/lib64/hw/libaudiocorehal.qti.so /vendor/lib64/libaudiocorehal.qti.so /vendor/bin/hw/audiohalservice.qti /vendor/bin/hw/android.hardware.audio.service-aidl.mediatek /vendor/bin/hw/android.hardware.audio.service-aidl.qti /vendor/lib64/hw/android.hardware.audio.effect.aidl-impl-mediatek.so; do
+    [ -e "$_hf" ] && echo "hal_file=$_hf sha256=$(sha256sum "$_hf" 2>/dev/null | awk '{print $1}')"
+done
+echo "-- other audio modules --"
+for _md in /data/adb/modules/* /adb/modules/*; do
+    [ -d "$_md" ] || continue
+    _bn=${_md##*/}
+    case "$_bn" in
+        oxyfx) ;;
+        *ViPER*|*viper*|*v4a*|*V4A*) echo "conflict_module=$_bn" ;;
+    esac
+done
 echo ""
 
 echo "== 1. Device =="
@@ -103,12 +149,12 @@ mount 2>/dev/null | grep -E 'soundfx|vendor_audio_interfaces|audio_effects'
 echo ""
 
 echo "== 6. Audio XML config files =="
-CFG_CANDIDATES="/vendor/etc/audio/vendor_audio_interfaces.xml /odm/etc/audio/vendor_audio_interfaces.xml /vendor/etc/vendor_audio_interfaces.xml /vendor/etc/audio_effects_config.xml /odm/etc/audio_effects_config.xml /odm/etc/audio/audio_effects_config.xml /my_product/etc/audio_effects_config.xml /my_heytap/etc/audio_effects_config.xml /system_ext/etc/audio_effects_config.xml /product/etc/audio_effects_config.xml /vendor/etc/audio_effects.xml /system/etc/audio_effects.xml"
-if [ -s "$MOD/work/aidl_cfgs.list" ]; then
-    CFG_CANDIDATES="$CFG_CANDIDATES $(tr '\n' ' ' < "$MOD/work/aidl_cfgs.list" 2>/dev/null)"
-fi
-DISC=$(tmo 8 find /vendor /odm /my_product /my_heytap /system_ext /product -maxdepth 4 -type f -name 'audio_effects_config.xml' 2>/dev/null)
-echo "-- discovered audio_effects_config.xml --"
+CFG_CANDIDATES="/vendor/etc/audio/vendor_audio_interfaces.xml /odm/etc/audio/vendor_audio_interfaces.xml /vendor/etc/vendor_audio_interfaces.xml /odm/etc/vendor_audio_interfaces.xml /vendor/etc/audio_effects_config.xml /odm/etc/audio_effects_config.xml /odm/etc/audio/audio_effects_config.xml /vendor/etc/audio/audio_effects_config.xml /my_product/etc/audio_effects_config.xml /my_heytap/etc/audio_effects_config.xml /system_ext/etc/audio_effects_config.xml /product/etc/audio_effects_config.xml /system/etc/audio_effects_config.xml /vendor/etc/audio_effects.xml /system/etc/audio_effects.xml"
+for _mf in "$MOD/work/aidl_cfgs.list" "$MOD/work/qti_ifaces.list"; do
+    [ -s "$_mf" ] && CFG_CANDIDATES="$CFG_CANDIDATES $(tr '\n' ' ' < "$_mf" 2>/dev/null)"
+done
+DISC=$(tmo 8 find /odm/etc /vendor/etc /my_product/etc /my_heytap/etc /system_ext/etc /product/etc /system/etc -maxdepth 5 \( -type f -o -type l \) \( -name 'audio_effects_config.xml' -o -name 'vendor_audio_interfaces.xml' \) 2>/dev/null)
+echo "-- discovered audio configs --"
 [ -n "$DISC" ] && printf '%s\n' "$DISC"
 [ -n "$DISC" ] && CFG_CANDIDATES="$CFG_CANDIDATES $DISC"
 echo "-- audio related dir listing --"
@@ -183,7 +229,7 @@ echo ""
 
 echo "== 9. OxyFX runtime logs =="
 ls -laZ "$ADIR" 2>/dev/null
-for f in "$ADIR/oxyfx_hook_status" "$ADIR/oxyfx_preset" "$ADIR/oxyfx_bypass" "$ADIR/oxyfx_raws" "$ADIR/oxyfx_raws_ir.wav" "$ADIR/oxyfx_hook.log" "$ADIR/oxyfx_aidl.log" "$MOD/work/boot.log" "$MOD/work/activate.log" "$MOD/work/aidl_cfgs.list"; do
+for f in "$ADIR/oxyfx_hook_status" "$ADIR/oxyfx_preset" "$ADIR/oxyfx_bypass" "$ADIR/oxyfx_raws" "$ADIR/oxyfx_raws_ir.wav" "$ADIR/oxyfx_hook.log" "$ADIR/oxyfx_aidl.log" "$MOD/work/boot.log" "$MOD/work/activate.log" "$MOD/work/aidl_cfgs.list" "$MOD/work/qti_ifaces.list" "$MOD/work/probe.log"; do
     echo "--- $f ---"
     ls -lZ "$f" 2>/dev/null
     [ -f "$f" ] || continue
@@ -229,6 +275,12 @@ for f in /proc/1/root/vendor/etc/audio/vendor_audio_interfaces.xml /proc/1/root/
     echo "xml_oxyfx $(printf '%s' "$f" | sed 's#^/proc/1/root##')=$(grep -c -E 'oxyfx|libmyfx' "$f" 2>/dev/null)"
 done
 echo "hook_status=$(cat "$ADIR/oxyfx_hook_status" 2>/dev/null)"
+_hst=$(cat "$ADIR/oxyfx_hook_status" 2>/dev/null)
+case "$_hst" in
+    *"hook=1"*"installed=1"*"buffers=0 "*) echo "actual_processing=HOOK_READY_NO_AUDIO_YET" ;;
+    *"hook=1"*"installed=1"*) echo "actual_processing=PROCESSING_OR_ACTIVE" ;;
+    *) echo "actual_processing=NOT_LOADED" ;;
+esac
 echo "hook_log_lines=$(wc -l < "$ADIR/oxyfx_hook.log" 2>/dev/null)"
 echo "activate_last=$(tail -n 1 "$MOD/work/activate.log" 2>/dev/null)"
 echo "boot_last=$(tail -n 1 "$MOD/work/boot.log" 2>/dev/null)"

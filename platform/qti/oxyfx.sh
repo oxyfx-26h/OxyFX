@@ -25,6 +25,24 @@ FQNAMES="智能音效 超重低音 立体音界 清澈人声 人声增强 震撼
 RAWS_DEFAULT="OXYRAWS1,en=0,peq=0,geq=0,lim=0,bass=0,bg=0,bf=100,tre=0,tg=0,tf=8000,gai=0,gdb=0,ppre=0,gpre=0,peqn=10,geqn=10,peqf=0:31.5:0:1.414:0~0:63:0:1.414:0~0:125:0:1.414:0~0:250:0:1.414:0~0:500:0:1.414:0~0:1000:0:1.414:0~0:2000:0:1.414:0~0:4000:0:1.414:0~0:8000:0:1.414:0~0:16000:0:1.414:0,geqg=0:0:0:0:0:0:0:0:0:0,lc=0,lca=35.0,lcb=0.000,adlc=0,adls=100.0,adlr=0.0,adllf=122,adllg=10.00,adlhf=8000,adlhg=4.00,adlhr=2.00"
 
 QQIDX="$MODDIR/system/vendor/lib64/soundfx/qq/index.tsv"
+# Paths discovered by post-fs-data.sh; fall back to known paths for older installs.
+_qti_iface_paths() {
+    _root="${1:-/proc/1/root}"
+    _man="$MODDIR/work/qti_ifaces.list"
+    if [ -s "$_man" ]; then
+        while IFS= read -r _p; do
+            case "$_p" in
+                /odm/*|/vendor/*|/my_product/*|/my_heytap/*|/system/*|/system_ext/*|/product/*) ;;
+                *) continue ;;
+            esac
+            [ -f "$_root$_p" ] && printf '%s\n' "$_root$_p"
+        done < "$_man"
+    else
+        for _p in /vendor/etc/audio/vendor_audio_interfaces.xml /odm/etc/audio/vendor_audio_interfaces.xml /vendor/etc/vendor_audio_interfaces.xml /odm/etc/vendor_audio_interfaces.xml; do
+            [ -f "$_root$_p" ] && printf '%s\n' "$_root$_p"
+        done
+    fi
+}
 case "$1" in
 list)
     i=0
@@ -55,6 +73,12 @@ list-qq)
 webinfo)
     _p(){ tr '\n' '\035' | tr -d '\r'; }
     _f(){ printf '\034%s\034' "$1"; shift; "$@" 2>/dev/null | _p; }
+    _q_n=0; _q_hits=""
+    for _qcf in $(_qti_iface_paths /proc/1/root); do
+        if grep -q 'oxyfx_qti' "$_qcf" 2>/dev/null; then
+            _q_n=$((_q_n + 1)); _q_hits="$_q_hits ${_qcf#/proc/1/root}"
+        fi
+    done
     printf 'OXYWEB1'
     _f ACT cat "$DST"
     _f CONF tail -n 1 "$MODDIR/preset.conf"
@@ -64,12 +88,18 @@ webinfo)
     _f VER grep '^version=' "$MODDIR/module.prop"
     _f VCODE grep '^versionCode=' "$MODDIR/module.prop"
     _f ST cat /data/vendor/audiohal/oxyfx_hook_status
+    _f BYPASS cat /data/vendor/audiohal/oxyfx_bypass
     _f HLOG tail -n 12 /data/vendor/audiohal/oxyfx_hook.log
     _f VND_C grep -c oxyfx_qti /proc/1/root/vendor/etc/audio/vendor_audio_interfaces.xml
     _f ODM_C grep -c oxyfx_qti /proc/1/root/odm/etc/audio/vendor_audio_interfaces.xml
     _f ODM_X grep -c oxyfx_qti /proc/1/root/vendor/etc/vendor_audio_interfaces.xml
     _f FW_V grep -c oxyfx /proc/1/root/vendor/etc/audio_effects.xml
     _f FW_S grep -c oxyfx /proc/1/root/system/etc/audio_effects.xml
+    _f CFG_N printf '%s' "$_q_n"
+    _f CFG_HITS printf '%s' "$_q_hits"
+    _f CFG_FOUND cat "$MODDIR/work/qti_ifaces.list"
+    _f PROBE cat "$MODDIR/work/probe.log"
+    _f V4A ls /proc/1/root/vendor/lib64/soundfx/libv4a_aidl.so
     _f AF_L grep -c . /data/vendor/audiohal/oxyfx_hook.log
     _f AMNT grep -c ' /vendor/lib64/soundfx ' /proc/1/mountinfo
     _f ACTLOG tail -n 20 "$MODDIR/work/activate.log"
@@ -130,26 +160,25 @@ activate)
         printf 'manual activate at %s\n' "$_act_ts" >> "$LOG" 2>/dev/null
     fi
 
-    _is_qti=0
-    if [ -f /vendor/lib64/hw/libaudiocorehal.qti.so ] || [ -f /vendor/lib64/libaudiocorehal.qti.so ] || [ -f /vendor/bin/hw/audiohalservice.qti ]; then
-        _is_qti=1
-    fi
-    if [ -e /vendor/bin/hw/android.hardware.audio.service-aidl.mediatek ] && [ ! -f /vendor/lib64/hw/libaudiocorehal.qti.so ]; then
-        _is_qti=0
-    fi
-    if [ "$_is_qti" = "1" ]; then
-        _fx_lib=/proc/1/root/vendor/lib64/soundfx/libmyfx_qti.so
-        _xml_list="/proc/1/root/vendor/etc/audio/vendor_audio_interfaces.xml /proc/1/root/odm/etc/audio/vendor_audio_interfaces.xml /proc/1/root/vendor/etc/vendor_audio_interfaces.xml"
-        _xml_pat='oxyfx_qti'
-    else
-        _fx_lib=/proc/1/root/vendor/lib64/soundfx/libmyfx_aidl.so
-        _xml_list="/proc/1/root/vendor/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio_effects_config.xml /proc/1/root/odm/etc/audio/audio_effects_config.xml /proc/1/root/my_product/etc/audio_effects_config.xml /proc/1/root/system/etc/audio_effects_config.xml"
-        _xml_pat='oxyfx_aidl'
-    fi
-    _fx_mnt=0
-    grep -q ' /vendor/lib64/soundfx ' /proc/1/mountinfo 2>/dev/null && _fx_mnt=1
+    # 骁龙专用包固定按 QTI 验证，不再依赖 vendor 文件名误判平台
+    # v1.0.41: /vendor/lib64/soundfx 在部分 Android 17 机型上本来就有 stock
+    # 挂载，单看 mountinfo 会误判。这里改为核对可见 libmyfx_qti.so 的 SHA-256
+    # 是否等于当前模块包内的文件。
+    _fx_lib=/proc/1/root/vendor/lib64/soundfx/libmyfx_qti.so
+    _mod_lib="$MODDIR/system/vendor/lib64/soundfx/libmyfx_qti.so"
+    _xml_list=$(_qti_iface_paths /proc/1/root)
+    _xml_pat='oxyfx_qti'
+    _fx_mnt=$(awk '$5=="/vendor/lib64/soundfx" {n++} END{print n+0}' /proc/1/mountinfo 2>/dev/null)
+    _fx_top=$(awk '$5=="/vendor/lib64/soundfx" {r=$4} END{print r}' /proc/1/mountinfo 2>/dev/null)
     _fx_lib_ok=0
-    [ -f "$_fx_lib" ] && _fx_lib_ok=1
+    _vis_sha=""
+    _mod_sha=$(sha256sum "$_mod_lib" 2>/dev/null | awk '{print $1}')
+    if [ -f "$_fx_lib" ]; then
+        _vis_sha=$(sha256sum "$_fx_lib" 2>/dev/null | awk '{print $1}')
+        if [ -n "$_vis_sha" ] && [ "$_vis_sha" = "$_mod_sha" ]; then
+            _fx_lib_ok=1
+        fi
+    fi
     _xml_ok=0
     _xml_hit=""
     for _f in $_xml_list; do
@@ -160,15 +189,15 @@ activate)
         fi
     done
     {
-        echo "verify: platform=$([ "$_is_qti" = "1" ] && echo qti || echo mtk) self_ns=$_self_ns init_ns=$_init_ns"
-        echo "verify: soundfx_mountinfo=$_fx_mnt module_lib_visible=$_fx_lib_ok xml_has_oxyfx=$_xml_ok${_xml_hit:+ xml=$_xml_hit}"
+        echo "verify: platform=qti self_ns=$_self_ns init_ns=$_init_ns"
+        echo "verify: soundfx_mounts=$_fx_mnt soundfx_top_root=${_fx_top:-none} module_lib_visible=$_fx_lib_ok lib_sha_match=$([ "$_fx_lib_ok" = "1" ] && echo 1 || echo 0) vis_sha=${_vis_sha:-none} mod_sha=${_mod_sha:-none} xml_has_oxyfx=$_xml_ok${_xml_hit:+ xml=$_xml_hit}"
     } >> "$LOG" 2>/dev/null
 
     _fail=""
     if [ "$_ps_rc" -ne 0 ]; then
         _fail="post-fs-data.sh 执行失败（rc=$_ps_rc）"
-    elif [ "$_fx_mnt" != "1" ] || [ "$_fx_lib_ok" != "1" ]; then
-        _fail="挂载失败：/vendor/lib64/soundfx 未挂载或模块库在全局命名空间不可见"
+    elif [ "$_fx_lib_ok" != "1" ]; then
+        _fail="挂载失败：/vendor/lib64/soundfx 下模块库不可见或不是当前模块版本"
     elif [ "$_xml_ok" != "1" ]; then
         _fail="配置补丁失败：/proc/1/root 下的音频配置未包含 oxyfx"
     fi
@@ -189,13 +218,24 @@ activate)
         exit 1
     fi
     sleep 2
-    _svc=$(getprop init.svc.vendor.audio-hal-aidl 2>/dev/null | tr -d '\r\n')
-    echo "hal_service: init.svc.vendor.audio-hal-aidl=${_svc:-empty}" >> "$LOG" 2>/dev/null
+    _svc=""; _svc_key=""
+    for _k in init.svc.vendor.audio-hal-aidl init.svc.vendor.audio-hal init.svc.audio-hal-aidl init.svc.audio-hal; do
+        _v=$(getprop "$_k" 2>/dev/null | tr -d '\r\n')
+        if [ "$_v" = "running" ]; then _svc="$_v"; _svc_key="$_k"; break; fi
+        if [ -z "$_svc" ] && [ -n "$_v" ]; then _svc="$_v"; _svc_key="$_k"; fi
+    done
+    echo "hal_service: ${_svc_key:-unknown}=${_svc:-empty}" >> "$LOG" 2>/dev/null
     if [ "$_svc" != "running" ]; then
         echo "---- activate.log 尾部 ----"
         tail -n 25 "$LOG" 2>/dev/null
-        echo "激活失败：音频服务未起来（init.svc.vendor.audio-hal-aidl=${_svc:-空}）"
+        echo "激活失败：音频服务未起来（${_svc_key:-audio-hal}=${_svc:-空}）"
         exit 1
+    fi
+    _hst=$(cat /data/vendor/audiohal/oxyfx_hook_status 2>/dev/null)
+    if echo "$_hst" | grep -q 'hook=1' && echo "$_hst" | grep -q 'installed=1'; then
+        echo "实际接入：Hook 已安装（播放音频后查看实时处理帧数）"
+    else
+        echo "实际接入：Hook 尚未完成加载，请播放音频后刷新页面；若持续为 0 请查看诊断日志"
     fi
     echo "---- activate.log 尾部 ----"
     tail -n 25 "$LOG" 2>/dev/null
@@ -218,11 +258,11 @@ status)
         echo "soundfx mount (init): NOT mounted"
     fi
     _st_xml=0
-    for _xf in /proc/1/root/vendor/etc/audio/vendor_audio_interfaces.xml /proc/1/root/odm/etc/audio/vendor_audio_interfaces.xml /proc/1/root/vendor/etc/vendor_audio_interfaces.xml; do
+    for _xf in $(_qti_iface_paths /proc/1/root); do
         if [ -f "$_xf" ] && grep -q oxyfx_qti "$_xf" 2>/dev/null; then _st_xml=1; break; fi
     done
     if [ "$_st_mnt" = "1" ] && [ "$_st_xml" = "1" ]; then
-        echo "activation: ACTIVE (init_mount=1 init_xml=1)"
+        echo "activation: MOUNTED_CONFIG_READY (init_mount=1 init_xml=1; actual_processing见下)"
     else
         echo "activation: INACTIVE (init_mount=$_st_mnt init_xml=$_st_xml)"
     fi
@@ -230,7 +270,7 @@ status)
     ls -lZ /proc/1/root/vendor/lib64/soundfx/libmyfx_qti.so 2>&1 | sed 's/^ls:.*/NOT visible/'
     ls -lZ /proc/1/root/vendor/lib64/soundfx/libSuperSound3.so 2>&1 | sed 's/^ls:.*/NOT visible/'
     echo "== QTI interfaces config (init root) =="
-    for f in /proc/1/root/vendor/etc/audio/vendor_audio_interfaces.xml /proc/1/root/odm/etc/audio/vendor_audio_interfaces.xml /proc/1/root/vendor/etc/vendor_audio_interfaces.xml; do
+    for f in $(_qti_iface_paths /proc/1/root); do
         [ -f "$f" ] || continue
         if grep -q 'oxyfx_qti' "$f" 2>/dev/null; then
             echo "--- $f (PATCHED)"; grep -n 'oxyfx_qti' "$f" 2>/dev/null | head -5
@@ -242,9 +282,17 @@ status)
     echo "== activate.log tail =="
     tail -n 20 "$MODDIR/work/activate.log" 2>/dev/null || echo "(no activate.log)"
     echo "== hook status =="
-    cat /data/vendor/audiohal/oxyfx_hook_status 2>/dev/null || echo "(no status yet)"
+    _hst=$(cat /data/vendor/audiohal/oxyfx_hook_status 2>/dev/null)
+    [ -n "$_hst" ] && echo "$_hst" || echo "(no status yet)"
+    case "$_hst" in
+        *"hook=1"*"installed=1"*"buffers=0 "*) echo "actual_processing: HOOK_READY_NO_AUDIO_YET" ;;
+        *"hook=1"*"installed=1"*) echo "actual_processing: PROCESSING_OR_ACTIVE" ;;
+        *) echo "actual_processing: NOT_LOADED" ;;
+    esac
     echo "== hook log tail =="
     tail -n 20 /data/vendor/audiohal/oxyfx_hook.log 2>/dev/null || echo "(no hook log)"
+    echo "== runtime probe =="
+    cat "$MODDIR/work/probe.log" 2>/dev/null || echo "(no probe.log)"
     ;;
 set)
     v="$2"

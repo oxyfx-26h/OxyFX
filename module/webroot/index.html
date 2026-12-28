@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <meta name="theme-color" content="#0e1016">
 <link rel="stylesheet" type="text/css" href="/internal/insets.css" />
 <script>
@@ -98,6 +98,13 @@ body.paused .wave i{animation:none;opacity:.35}
 .origin-btn{  background-color:transparent;border:0;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;background:var(--blue-soft);color:var(--blue);white-space:nowrap;flex:none}
 .origin-btn.on{background:var(--blue);color:#fff}
 .origin-btn:disabled{opacity:.5}
+/* 设置里的在线更新 */
+.oxy-update-box{margin-top:8px;padding:10px 11px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06)}
+.oxy-update-box[hidden]{display:none!important}
+.oxy-update-box .sys-primary{margin-top:8px!important}
+/* 悬浮原声对比：按钮样式复用原声/音效的 origin-btn，自动适配主题 */
+.compare-fab{position:fixed;right:14px;bottom:calc(var(--sab,0px) + 18px);z-index:70;min-width:88px;padding:10px 15px!important;box-shadow:0 8px 24px rgba(0,0,0,.22)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.compare-fab[hidden]{display:none!important}
 
 /* main tabs (sticky) */
 .ptabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;border-radius:18px;position:sticky;top:8px;z-index:40;margin:0 0 14px;background:#fff;box-shadow:0 4px 18px rgba(25,38,70,.09)}
@@ -332,17 +339,16 @@ input[type=range].rr,input[type=range].rs-range{width:100%;accent-color:var(--bl
 .hide{display:none!important}
 
 /* 在线更新 / 意见反馈 */
-#updateCard[hidden],#updateTitle[hidden],#updateBox[hidden],#updateCheckBtn[hidden]{display:none!important}
+#updateBox[hidden],#updateNotes[hidden],#updateInstallBtn[hidden]{display:none!important}
 .syscard{margin-top:10px!important;padding:14px 14px 13px!important;border-radius:24px!important;text-align:left!important}
 .sys-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sys-title{font-size:15px;font-weight:750;color:#ffffff;letter-spacing:.2px}
 .sys-sub{margin-top:3px;font-size:11px;color:rgba(245,245,248,.63);line-height:1.45}
 .sys-btn{flex:none;border:1px solid rgba(255,255,255,.32)!important;background:rgba(255,255,255,.14)!important;color:#ffffff!important;border-radius:999px!important;padding:7px 12px!important;font-size:12px!important;font-weight:700!important}
 .sys-btn:active{transform:scale(.97)}
-.sys-btn:disabled,.sys-primary:disabled{opacity:.45!important}
+.sys-primary:disabled{opacity:.45!important}
 .sys-primary{margin-top:10px!important;width:100%!important;display:block;border:1px solid rgba(255,255,255,.90)!important;background:rgba(255,255,255,.94)!important;color:#111216!important;border-radius:999px!important;padding:10px 14px!important;font-size:13px!important;font-weight:750!important}
 .sys-primary:active{transform:scale(.985)}
-.upd-box{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
 .upd-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;color:#ffffff;font-size:13px}
 .upd-line span{font-size:11px;color:rgba(245,245,248,.62)}
 .upd-notes{margin-top:6px;padding:9px 10px;border-radius:12px;background:rgba(0,0,0,.24);color:rgba(255,255,255,.82);font-size:11.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto}
@@ -1160,7 +1166,7 @@ body.busy::after{border-color:rgba(255,255,255,.24)!important;border-top-color:#
   --oxy-hi:inset 0 1.5px 0 rgba(255,255,255,.68),inset 0 -1px 0 rgba(255,255,255,.12),inset 1px 0 0 rgba(255,255,255,.16),0 12px 34px rgba(0,0,0,.22);
   --oxy-hi-sm:inset 0 1.5px 0 rgba(255,255,255,.70),inset 0 -1px 0 rgba(255,255,255,.12),0 6px 18px rgba(0,0,0,.16);
 }
-html{background:#05070b!important}
+html{background:transparent!important;color-scheme:light!important}
 body{
   background:transparent!important;
   color:#fff!important;
@@ -1170,7 +1176,7 @@ body{
   --gx-hi-sm:var(--oxy-hi-sm)!important;
 }
 /* 默认主题壁纸：内置雪夜路灯壁纸；清除已选壁纸后自动回到这张 */
-html{background:#0b0d12!important}
+html{background:transparent!important;color-scheme:light!important}
 body{background:transparent!important}
 body::before{
   content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;
@@ -1180,9 +1186,9 @@ body::before{
 body::after{display:none!important;content:none!important}
 .wall-layer{
   position:fixed;inset:-8%;z-index:-4;pointer-events:none;
-  background-image:url("default-wall.jpg?v=1026w");background-position:center 44%;background-size:cover;background-repeat:no-repeat;
+  background-position:center 44%;background-size:cover;background-repeat:no-repeat;
   filter:var(--oxy-wall-filter);
-  transform:scale(1.06);opacity:1;transition:opacity .25s ease;will-change:filter,opacity;
+  transform:scale(1.06);opacity:0;transition:opacity .25s ease;will-change:filter,opacity;
 }
 body.has-wall .wall-layer{opacity:1}
 body.has-wall::after{display:none!important;content:none!important}
@@ -1672,8 +1678,188 @@ body.oxy-contour-on .mgbar-head button,body.oxy-contour-on .cfghide-head button,
 /* .hero 原本明确禁用了 ::after，这里只恢复它的轮廓伪元素 */
 body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 </style>
+<style id="oxyfx-solid-theme">
+/* 纯色背景主题：纯黑 / 纯白（解决花哨壁纸影响阅读） */
+html.oxy-solid-black{background:#000!important;color-scheme:dark!important}
+html.oxy-solid-white{background:#fff!important}
+body.oxy-solid-black .wall-layer{background-image:none!important;background-color:#000!important}
+body.oxy-solid-white .wall-layer{background-image:none!important;background-color:#fff!important}
+body.oxy-solid-white::before{display:none!important}
+body.oxy-solid-white{color:#15181c!important}
+body.oxy-solid-white *{color:#15181c!important}
+/* 纯色主题关闭旧深色玻璃主题遗留的文字阴影/描边，避免白底出现重影模糊 */
+body.oxy-solid-white.oxy-solid-white,
+body.oxy-solid-white.oxy-solid-white *,
+body.oxy-solid-white.oxy-solid-white *::before,
+body.oxy-solid-white.oxy-solid-white *::after,
+body.oxy-solid-white.oxy-solid-white *::placeholder{text-shadow:none!important;-webkit-text-stroke:0!important}
+body.oxy-solid-white main,body.oxy-solid-white main *{text-shadow:none!important}
+body.oxy-solid-white .brand-text h1,body.oxy-solid-white .brand-text p,body.oxy-solid-white .hero-name,
+body.oxy-solid-white .page-head h2,body.oxy-solid-white .page-head p,body.oxy-solid-white .tval,
+body.oxy-solid-white .tlabel,body.oxy-solid-white .tsub,body.oxy-solid-white .origin-copy b,
+body.oxy-solid-white .origin-copy small,body.oxy-solid-white .item .name,body.oxy-solid-white .item .desc,
+body.oxy-solid-white .item .num,body.oxy-solid-white .oxy-head h3,body.oxy-solid-white .oxy-head p,
+body.oxy-solid-white .oxy-field-head,body.oxy-solid-white .oxy-field-head b,body.oxy-solid-white .oxy-status,
+body.oxy-solid-white .oxy-hint,body.oxy-solid-white .about-brand h2,body.oxy-solid-white .about-brand p,
+body.oxy-solid-white .about-row,body.oxy-solid-white .about-link,body.oxy-solid-white .about-row b,
+body.oxy-solid-white .about-link b,body.oxy-solid-white .about-text,body.oxy-solid-white .about-section-title,
+body.oxy-solid-white .about-license,body.oxy-solid-white .about-license summary,body.oxy-solid-white .about-license p,
+body.oxy-solid-white .about-foot,body.oxy-solid-white .wall-preset,body.oxy-solid-white .wall-preset .wp-sub,
+body.oxy-solid-white .cfghead,body.oxy-solid-white .cfg-sub,body.oxy-solid-white .cfghide-head,
+body.oxy-solid-white .hchip,body.oxy-solid-white .detail-name,body.oxy-solid-white .detail-desc,
+body.oxy-solid-white .detail-type,body.oxy-solid-white .detail-meta,body.oxy-solid-white .rs-picker-title,
+body.oxy-solid-white .rs-title,body.oxy-solid-white .rs-sub{color:#15181c!important}
+body.oxy-solid-white .glass,body.oxy-solid-white .tiles,body.oxy-solid-white .rs-master-card,
+body.oxy-solid-white .rs-card,body.oxy-solid-white .mgbar,body.oxy-solid-white .cfgpanel,
+body.oxy-solid-white .search,body.oxy-solid-white .diagbox,body.oxy-solid-white .originbar,
+body.oxy-solid-white .q-empty,body.oxy-solid-white .qq-empty,body.oxy-solid-white .donate,
+body.oxy-solid-white .hero,body.oxy-solid-white .glass,body.oxy-solid-white .item{
+  background-color:rgba(255,255,255,var(--oxy-glass-a))!important;
+  background-image:none!important;
+  border-color:rgba(0,0,0,.12)!important;
+  color:#15181c!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.07)!important;
+  -webkit-backdrop-filter:var(--oxy-glass-filter)!important;backdrop-filter:var(--oxy-glass-filter)!important;
+}
+body.oxy-solid-white .hero{background-image:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,255,255,.48))!important;border-color:rgba(0,0,0,.10)!important}
+body.oxy-solid-white .tiles{background-color:rgba(255,255,255,var(--oxy-glass-a))!important}
+body.oxy-solid-white .tile{border-left-color:rgba(0,0,0,.10)!important}
+body.oxy-solid-white .item{
+  background-image:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,255,255,.24))!important;
+  border-color:rgba(0,0,0,.12)!important;box-shadow:0 4px 14px rgba(0,0,0,.06)!important;
+}
+body.oxy-solid-white .item .name{color:#15181c!important}
+body.oxy-solid-white .item .desc{color:#5b6470!important}
+body.oxy-solid-white .item .num{color:#7b8491!important}
+body.oxy-solid-white .item.on{background-color:#e8f3ff!important;background-image:none!important;border-color:#0a84ff!important;box-shadow:0 4px 14px rgba(10,132,255,.12)!important}
+body.oxy-solid-white .item.on .name{color:#0b3b74!important}
+body.oxy-solid-white .item.on .desc,body.oxy-solid-white .item.on .num{color:#33536f!important}
+body.oxy-solid-white .fav,body.oxy-solid-white .item .fav{color:#8a94a3!important}
+body.oxy-solid-white .fav.on,body.oxy-solid-white .item .fav.on{color:#e0244a!important}
+body.oxy-solid-white .item.on .fav{color:#5b6b7c!important}
+body.oxy-solid-white .item.on .fav.on{color:#e0244a!important}
+body.oxy-solid-white .onmark{background-color:#0a84ff!important;color:#fff!important}
+body.oxy-solid-white .badge{background-color:rgba(0,0,0,.05)!important;color:#4b5563!important;border-color:rgba(0,0,0,.12)!important}
+body.oxy-solid-white .badge.ok{background-color:rgba(48,209,88,.16)!important;color:#137a3a!important;border-color:rgba(19,122,58,.22)!important}
+body.oxy-solid-white .badge.warn{background-color:rgba(255,214,10,.20)!important;color:#8a5a00!important;border-color:rgba(138,90,0,.22)!important}
+body.oxy-solid-white .badge.err{background-color:rgba(255,69,58,.14)!important;color:#b42318!important;border-color:rgba(180,35,24,.22)!important}
+body.oxy-solid-white .badge-rec{background-color:rgba(255,214,10,.20)!important;color:#8a5a00!important;border-color:rgba(138,90,0,.22)!important}
+body.oxy-solid-white .hero-tag,body.oxy-solid-white .id-chip{background-color:rgba(10,132,255,.10)!important;color:#0a5cb8!important;border-color:rgba(10,132,255,.22)!important}
+body.oxy-solid-white .hero-tag.fq,body.oxy-solid-white .hero-tag.raw{background-color:rgba(0,0,0,.05)!important;color:#4b5563!important;border-color:rgba(0,0,0,.12)!important}
+body.oxy-solid-white .ptabs,body.oxy-solid-white .rtabs{background-color:rgba(255,255,255,.88)!important;border-color:rgba(0,0,0,.10)!important;box-shadow:0 4px 18px rgba(0,0,0,.07)!important}
+body.oxy-solid-white .ptab:not(.on),body.oxy-solid-white .rtab:not(.on),body.oxy-solid-white .qtab:not(.on){color:#4b5563!important}
+body.oxy-solid-white .ptab i,body.oxy-solid-white .qtab i{background-color:rgba(0,0,0,.06)!important;color:#4b5563!important;border-color:rgba(0,0,0,.10)!important}
+body.oxy-solid-white .ptab.on,body.oxy-solid-white .qtab.on,body.oxy-solid-white .rtab.on,
+body.oxy-solid-white .rs-seg button.on,body.oxy-solid-white .rs-chip.on{background-color:#0a84ff!important;background-image:none!important;border-color:#0a84ff!important;color:#fff!important}
+body.oxy-solid-white .ptab.on *,body.oxy-solid-white .qtab.on *,body.oxy-solid-white .rtab.on *,body.oxy-solid-white .rs-seg button.on *,body.oxy-solid-white .rs-chip.on *{color:#fff!important}
+body.oxy-solid-white .ptab.on i,body.oxy-solid-white .qtab.on i{background-color:rgba(0,0,0,.12)!important;color:#fff!important}
+body.oxy-solid-white .oxy-btn,body.oxy-solid-white .rs-btn,body.oxy-solid-white .refresh,body.oxy-solid-white .tool,
+body.oxy-solid-white .detail-fav,body.oxy-solid-white .sheet-close,body.oxy-solid-white .search-clear,
+body.oxy-solid-white .origin-btn,body.oxy-solid-white .cfgbtns button,body.oxy-solid-white .mgacts button,
+body.oxy-solid-white .mgbar-head button,body.oxy-solid-white .hchip button,body.oxy-solid-white .cfghide-head button,body.oxy-solid-white .unhide-act{
+  background-color:rgba(255,255,255,.82)!important;background-image:none!important;
+  border:1px solid rgba(0,0,0,.14)!important;color:#15181c!important;box-shadow:none!important;
+}
+body.oxy-solid-white .oxy-btn.primary,body.oxy-solid-white .rs-btn.primary,
+body.oxy-solid-white .tool.on,body.oxy-solid-white .origin-btn.on,body.oxy-solid-white .detail-use,
+body.oxy-solid-white .detail-fav.on{background-color:#0a84ff!important;background-image:none!important;border-color:#0a84ff!important;color:#fff!important;box-shadow:none!important}
+body.oxy-solid-white .oxy-btn.primary *,body.oxy-solid-white .rs-btn.primary *,body.oxy-solid-white .tool.on *,
+body.oxy-solid-white .origin-btn.on *,body.oxy-solid-white .detail-use *,body.oxy-solid-white .detail-fav.on *{color:#fff!important}
+body.oxy-solid-white .search{background-color:rgba(255,255,255,.86)!important;border-color:rgba(0,0,0,.12)!important}
+body.oxy-solid-white .search input{color:#15181c!important}
+body.oxy-solid-white .search input::placeholder{color:#8a94a3!important}
+body.oxy-solid-white .search svg{color:#5b6470!important}
+body.oxy-solid-white .originbar .origin-ico{background-color:#0a84ff!important;border-color:#0a84ff!important}
+body.oxy-solid-white .originbar .origin-ico::after{border-color:#fff!important}
+body.oxy-solid-white .originbar.on .origin-ico{background-color:#0a84ff!important;border-color:#0a84ff!important}
+body.oxy-solid-white .originbar.on .origin-ico::after{border-color:#fff!important}
+body.oxy-solid-white .origin-copy small{color:#5b6470!important}
+body.oxy-solid-white .wave i{background:linear-gradient(180deg,#0a84ff,rgba(10,132,255,.35))!important;box-shadow:none!important}
+body.oxy-solid-white .sw{background-color:#cbd2dc!important;background-image:none!important;border:1px solid #b6bfcb!important}
+body.oxy-solid-white .sw span{background-color:#fff!important}
+body.oxy-solid-white .sw[aria-checked="true"]{background-color:#0a84ff!important;background-image:none!important;border-color:#0a84ff!important}
+body.oxy-solid-white .sw[aria-checked="true"] span{background-color:#fff!important}
+body.oxy-solid-white .oxy-update-box{background-color:rgba(0,0,0,.04)!important;border-color:rgba(0,0,0,.10)!important}
+body.oxy-solid-white .upd-line,body.oxy-solid-white .upd-line b{color:#15181c!important}
+body.oxy-solid-white .upd-line span,body.oxy-solid-white .upd-status{color:#4b5563!important}
+body.oxy-solid-white .upd-notes{background-color:rgba(0,0,0,.05)!important;color:#30363d!important;border:1px solid rgba(0,0,0,.08)!important}
+body.oxy-solid-white .sys-primary{background-color:#0a84ff!important;background-image:none!important;border-color:#0a84ff!important;color:#fff!important;box-shadow:none!important}
+body.oxy-solid-white .sys-primary *{color:#fff!important}
+body.oxy-solid-white .oxy-mask,body.oxy-solid-white .detail-mask,body.oxy-solid-white .rs-picker-mask,body.oxy-solid-white .crop-mask{background-color:rgba(15,23,42,.32)!important}
+body.oxy-solid-white .oxy-mask .oxy-sheet,body.oxy-solid-white .detail-sheet,body.oxy-solid-white .rs-picker-sheet,
+body.oxy-solid-white .crop-sheet,body.oxy-solid-white .rs-editor,body.oxy-solid-white .rs-canvas{
+  background-color:#f7f8fb!important;background-image:none!important;
+  border:1px solid rgba(0,0,0,.12)!important;color:#15181c!important;
+  box-shadow:0 14px 44px rgba(0,0,0,.18)!important;
+}
+body.oxy-solid-white .oxy-head h3,body.oxy-solid-white .oxy-head p,body.oxy-solid-white .oxy-field-head,
+body.oxy-solid-white .oxy-field-head b,body.oxy-solid-white .oxy-status,body.oxy-solid-white .oxy-hint,
+body.oxy-solid-white .about-brand h2,body.oxy-solid-white .about-brand p,body.oxy-solid-white .about-row,
+body.oxy-solid-white .about-row b,body.oxy-solid-white .about-text,body.oxy-solid-white .about-section-title,
+body.oxy-solid-white .about-license,body.oxy-solid-white .about-license summary,body.oxy-solid-white .about-license p,
+body.oxy-solid-white .about-foot,body.oxy-solid-white .crop-head h3,body.oxy-solid-white .crop-head p,
+body.oxy-solid-white .crop-zoom-row,body.oxy-solid-white .crop-zoom-row b,body.oxy-solid-white .rs-picker-title{color:#15181c!important}
+body.oxy-solid-white .oxy-head p,body.oxy-solid-white .oxy-status,body.oxy-solid-white .oxy-hint,
+body.oxy-solid-white .about-brand p,body.oxy-solid-white .about-row,body.oxy-solid-white .about-text,
+body.oxy-solid-white .about-license,body.oxy-solid-white .about-foot{color:#4b5563!important}
+body.oxy-solid-white .about-card{background-color:rgba(255,255,255,.72)!important;border-color:rgba(0,0,0,.12)!important}
+body.oxy-solid-white .about-row,body.oxy-solid-white .about-link{border-bottom-color:rgba(0,0,0,.10)!important}
+body.oxy-solid-white .about-license{border-top-color:rgba(0,0,0,.10)!important}
+body.oxy-solid-white .wall-preset{background-color:rgba(0,0,0,.04)!important;background-image:none!important;border-color:rgba(0,0,0,.12)!important;box-shadow:none!important;color:#15181c!important}
+body.oxy-solid-white .wall-preset .wp-sub{color:#5b6470!important}
+body.oxy-solid-white .wall-preset.on{background-color:#e8f3ff!important;border-color:#0a84ff!important;color:#0b3b74!important}
+body.oxy-solid-white .wall-preset .wp-thumb{box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.08)!important}
+body.oxy-solid-white .wp-del{background-color:rgba(0,0,0,.55)!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important}
+body.oxy-solid-white .oxy-close{background-color:rgba(0,0,0,.06)!important;border-color:rgba(0,0,0,.14)!important;color:#15181c!important}
+body.oxy-solid-white .rs-picker-item{background-color:rgba(255,255,255,.72)!important;border-color:rgba(0,0,0,.12)!important;color:#15181c!important}
+body.oxy-solid-white .rs-picker-item.on{background-color:#e8f3ff!important;border-color:#0a84ff!important;color:#0b3b74!important}
+body.oxy-solid-white .rs-picker-item small,body.oxy-solid-white .rs-picker-item.on small,body.oxy-solid-white .rs-picker-item.on .tick{color:#4b5563!important}
+body.oxy-solid-white .cfgpanel textarea,body.oxy-solid-white textarea{background-color:#fff!important;border-color:rgba(0,0,0,.14)!important;color:#15181c!important}
+body.oxy-solid-white .thanks-toast,body.oxy-solid-white .toast{background-color:rgba(20,26,36,.92)!important;border-color:rgba(255,255,255,.16)!important;color:#fff!important}
+body.oxy-solid-white .thanks-toast *,body.oxy-solid-white .toast *{color:#fff!important}
+body.oxy-solid-white .detail-tags span{background-color:rgba(0,0,0,.06)!important;color:#4b5563!important;border-color:rgba(0,0,0,.12)!important}
+body.oxy-solid-white .detail-meta{border-top-color:rgba(0,0,0,.12)!important}
+body.oxy-solid-white .detail-meta b{color:#15181c!important}
+body.oxy-solid-white .detail-use.on{background-color:rgba(10,132,255,.14)!important;border-color:#0a84ff!important;color:#0b3b74!important}
+</style>
 </head>
 <body data-arch="天玑">
+<script>
+(function(){
+  try{
+    var WKEY="oxyfx_wall_v1", AKEY="oxyfx_wall_auto_v1", USERKEY="oxyfx_wall_user_set_v1", CUSTOMKEY="oxyfx_wall_customs_v1";
+    var wall=localStorage.getItem(WKEY)||"";
+    var user=localStorage.getItem(USERKEY)||"";
+    var auto=localStorage.getItem(AKEY)||"";
+    var custom=[];
+    try{ custom=JSON.parse(localStorage.getItem(CUSTOMKEY)||"[]")||[]; }catch(e){}
+    function customData(id){ for(var i=0;i<custom.length;i++){ if(custom[i]&&custom[i].id===id) return String(custom[i].data||""); } return ""; }
+    var solid="";
+    if(wall==="solid:black") solid="black";
+    else if(wall==="solid:white") solid="white";
+    if(solid){
+      document.documentElement.classList.add("oxy-solid-"+solid);
+      document.body.classList.add("oxy-solid-"+solid);
+      return;
+    }
+    var url="";
+    if(wall.indexOf("custom:")===0) url=customData(wall.slice(7));
+    else if(wall==="custom") url=custom.length?String(custom[0].data||""):"";
+    else if(wall) url=wall;
+    if(!url){
+      if(user==="1") url="default-wall.jpg?v=1026w";
+      else if(auto) url=auto;
+    }
+    if(!url) url="default-wall.jpg?v=1026w";
+    document.body.classList.add("has-wall");
+    var st=document.createElement("style");
+    st.id="oxyEarlyWall";
+    st.textContent='body.has-wall .wall-layer{background-image:url("'+url.replace(/\\/g,"%5C").replace(/"/g,"%22")+'")}';
+    document.head.appendChild(st);
+  }catch(e){}
+})();
+</script>
+
 <div class="wall-layer" id="wallLayer" aria-hidden="true"></div>
 <main class="wrap">
   <header class="brandbar">
@@ -1688,7 +1874,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <button class="brand-btn" id="btnAbout" type="button" aria-label="关于" title="关于">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></svg>
       </button>
-      <span class="ver" id="ver">v1.0.36</span>
+      <span class="ver" id="ver">v1.0.53</span>
     </div>
   </header>
 
@@ -1836,21 +2022,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     <pre id="diag">等待诊断…</pre>
   </details>
   <div class="foot">音效由系统音频底层直接处理<br>可与系统音效同时使用 · 不修改系统分区 · 无需重启音频服务
-    <div class="foot-links"><button class="foot-link" id="footUpdate" type="button">检查更新</button><span>·</span><button class="foot-link" id="footTheme" type="button">个性化</button><span>·</span><button class="foot-link" id="footAbout" type="button">关于 OxyFX</button></div>
+    <div class="foot-links"><button class="foot-link" id="footUpdate" type="button">检查更新</button><span>·</span><button class="foot-link" id="footTheme" type="button">个性化</button><span>·</span><button class="foot-link" id="footSettings" type="button">设置</button><span>·</span><button class="foot-link" id="footAbout" type="button">关于 OxyFX</button></div>
   </div>
-
-  <section class="syscard glass" id="updateCard" aria-label="在线更新" hidden>
-    <div class="sys-head">
-      <div><div class="sys-title" id="updateTitle">发现新版本</div><div class="sys-sub" id="updateSub"></div></div>
-      <button class="sys-btn" id="updateCheckBtn" type="button" hidden>重新检查</button>
-    </div>
-    <div class="upd-box" id="updateBox" hidden>
-      <div class="upd-line"><b id="updateVer"></b><span id="updateMeta"></span></div>
-      <div class="upd-notes" id="updateNotes" hidden></div>
-      <button class="sys-primary" id="updateInstallBtn" type="button">下载并安装</button>
-      <div class="upd-status" id="updateStatus"></div>
-    </div>
-  </section>
 
   <section class="syscard glass" id="feedbackCard" aria-label="意见反馈">
     <div class="sys-head">
@@ -1876,9 +2049,47 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     <div class="donate-tip" id="donateStatus">正在校验云端赞赏码…</div>
   </section>
 </main>
+<button class="origin-btn compare-fab" id="btnCompare" type="button" hidden>对比原声</button>
 
 <div class="donate-mask" id="donateMask" aria-hidden="true">
   <img id="donateMaskImg" alt="微信支付赞赏收款码">
+</div>
+
+<div class="oxy-mask" id="settingsMask" aria-hidden="true">
+  <div class="oxy-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="oxy-grip"></div>
+    <div class="oxy-head">
+      <div><h3 id="settingsTitle">设置</h3><p>原声对比按钮 · 自动检测更新</p></div>
+      <button class="oxy-close" data-oxy-close="settingsMask" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="oxy-field">
+      <div class="oxy-field-head"><span>对比原声悬浮按钮</span><button class="sw" id="prefCompareFab" type="button" role="switch" aria-checked="false" aria-label="对比原声悬浮按钮开关"><span></span></button></div>
+      <p class="oxy-hint">开启后右下角始终显示「对比原声」悬浮按钮，点一下切原声、再点恢复；当前是原声时按钮置灰提示。关闭后隐藏按钮，不会修改当前音效。默认关闭。</p>
+    </div>
+    <div class="oxy-field">
+      <div class="oxy-field-head"><span>打开配置自动检测更新</span><button class="sw" id="prefAutoUpdate" type="button" role="switch" aria-checked="true" aria-label="打开配置自动检测更新开关"><span></span></button></div>
+      <p class="oxy-hint">开启后，打开配置页会自动检测一次云端新版本；只有发现新版本时才提示。关闭后仅手动点击“检查更新”，不会自动请求。</p>
+    </div>
+  </div>
+</div>
+
+<div class="oxy-mask" id="updateMask" aria-hidden="true">
+  <div class="oxy-sheet" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+    <div class="oxy-grip"></div>
+    <div class="oxy-head">
+      <div><h3 id="updateTitle">检查更新</h3><p>当前版本 <b id="updateCurVer">v1.0.53</b></p></div>
+      <button class="oxy-close" data-oxy-close="updateMask" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="oxy-field">
+      <p class="oxy-hint" id="updateSub">正在检查更新…</p>
+      <div class="oxy-update-box" id="updateBox" hidden>
+        <div class="upd-line"><b id="updateVer"></b><span id="updateMeta"></span></div>
+        <div class="upd-notes" id="updateNotes" hidden></div>
+        <button class="sys-primary" id="updateInstallBtn" type="button">下载并安装</button>
+        <div class="upd-status" id="updateStatus"></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="oxy-mask" id="themeMask" aria-hidden="true">
@@ -1898,7 +2109,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
         <label class="oxy-btn primary wall-add-btn">手动添加壁纸<input type="file" id="wallFile" accept="image/*"></label>
         <button class="oxy-btn" id="wallClear" type="button">恢复默认壁纸</button>
       </div>
-      <p class="oxy-hint">左右滑动选预设；自己添加的壁纸排在最前面，最多保存 10 个，点卡片左上角 × 可删除。点选立即生效；未自定义壁纸时，模块安装 / 更新会从内置 10 款中等概率随机选一张；已保存的壁纸不会被替换。</p>
+      <p class="oxy-hint">左右滑动选预设；可选“纯黑 / 纯白”纯色背景，也可以添加自己的壁纸（排在最前面，最多保存 10 个）；点选立即生效。未自定义壁纸时，模块安装 / 更新会从内置 10 款中等概率随机选一张；已保存的壁纸 / 纯色背景不会被替换。</p>
     </div>
     <div class="oxy-field">
       <div class="oxy-field-head"><span>全局玻璃透明度</span><b id="valGlassAlpha">0%</b></div>
@@ -1960,7 +2171,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       <div>
         <h2>OxyFX</h2>
         <p>启程所需，皆在手边</p>
-        <div class="about-badges"><span id="aboutVer">v1.0.36</span><span id="aboutArch">天玑</span></div>
+        <div class="about-badges"><span id="aboutVer">v1.0.53</span><span id="aboutArch">天玑</span></div>
       </div>
     </div>
     <div class="about-card">
@@ -2221,6 +2432,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       if (rawOn) sub.textContent = baseOrigin ? "专业均衡正在处理当前原声" : "专业均衡叠加在当前音效上";
       else sub.textContent = on ? "当前已关闭全部音效处理" : "关闭全部音效，直通未处理原声";
     }
+    compareRefreshAvailability();
   }
 
   function favFirst(list, tokOf){
@@ -2276,6 +2488,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   }
 
   var QQLIST = [];
+  var QQLOAD_ERR = false;
   /* 达人推荐：图三的 15 项 + 新整合的模拟Hifi环绕（去重后 16 项）；
    * 顺序上保留本轮新增三项在最前，其余按截图顺序。收藏仍排在推荐之前。 */
   var QQ_REC = [
@@ -2519,7 +2732,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       if (i) i.textContent = mcnt[b.getAttribute("data-manscope")] || 0;
     });
     var qEl = document.getElementById("cntQq");
-    if (qEl) qEl.textContent = visible;
+    if (qEl) qEl.textContent = (!QQLIST.length && QQLOAD_ERR) ? "!" : visible;
     var fEl = document.getElementById("cntFq");
     if (fEl) fEl.textContent = FQ.filter(function(f){ return !HIDDEN.has(f[0]); }).length;
     var pEl = document.getElementById("cntPresets");
@@ -2613,7 +2826,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   function syncReactivateVisibility(){
     var box = document.getElementById("reactivateBox");
     if (!box) return;
-    var show = (QQCAT === "recommend" && !QQMAN && !searchKw() && qqFiltered().length > 0);
+    var show = (QQCAT === "recommend" && !QQMAN && !searchKw());
     box.hidden = !show;
   }
   function renderQQ(keepScroll){
@@ -2647,7 +2860,9 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       if (hiddenView) emptyMsg = HIDDEN.size ? "没有匹配的隐藏音效" : "还没有隐藏的音效 · 在「管理」里选中后点「隐藏所选」";
       else if (favView) emptyMsg = "还没有收藏的音效 · 点击卡片右下角爱心收藏";
       else if (QQMAN) emptyMsg = "当前分类没有匹配的音效";
-      else emptyMsg = (!QQMAN && HIDDEN.size > 0) ? ('没有匹配的音效（已隐藏 ' + HIDDEN.size + ' 项）') : '没有匹配的音效';
+      else if (!QQLIST.length) emptyMsg = QQLOAD_ERR ? "银河音效列表未加载成功 · 请确认安装的是完整包后点右上角「刷新」重试" : "没有匹配的音效";
+      else if (HIDDEN.size > 0) emptyMsg = ('没有匹配的音效（已隐藏 ' + HIDDEN.size + ' 项）');
+      else emptyMsg = "没有匹配的音效";
       grid.innerHTML = "";
       if (emptyEl) { emptyEl.textContent = emptyMsg; emptyEl.hidden = false; }
       if (keepScroll) grid.scrollTop = st;
@@ -2719,20 +2934,32 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     syncSearchClear();
     syncReactivateVisibility();
   }
+  function parseQQListText(txt){
+    var rows = [];
+    String(txt || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n").forEach(function(l){
+      var a = l.split("\t");
+      if (a.length >= 3 && a[0] && a[1]) rows.push([a[0], a[1], a[2] || a[0], a[3] || "", a[4] || "", a[5] || "", a[6] || "", a[7] || ""]);
+    });
+    return rows;
+  }
   async function fetchQQFile(){
-    try {
-      var r = await fetch("qqlist.tsv?t=" + Date.now(), { cache: "no-store" });
-      if (!r || !r.ok) return false;
-      var txt = await r.text();
-      var rows = [];
-      String(txt || "").replace(/\r/g, "").split("\n").forEach(function(l){
-        var a = l.split("\t");
-        if (a.length >= 3 && a[0] && a[1]) rows.push([a[0], a[1], a[2] || a[0], a[3] || "", a[4] || "", a[5] || "", a[6] || "", a[7] || ""]);
-      });
-      if (!rows.length) return false;
-      QQLIST = rows;
-      return true;
-    } catch(e) { return false; }
+    var rows = [];
+    var urls = ["qqlist.tsv?t=" + Date.now(), "qqlist.tsv"];
+    for (var ui = 0; ui < urls.length && !rows.length; ui++) {
+      try {
+        var r = await fetch(urls[ui], { cache: "no-store" });
+        if (r && r.ok) rows = parseQQListText(await r.text());
+      } catch(e) {}
+    }
+    if (!rows.length) {
+      try {
+        var raw = await q("cat " + MOD + "/webroot/qqlist.tsv");
+        rows = parseQQListText(raw);
+      } catch(e) {}
+    }
+    if (rows.length) { QQLIST = rows; QQLOAD_ERR = false; return true; }
+    QQLOAD_ERR = true;
+    return false;
   }
   function loadQQList(){
     QMAP = {};
@@ -3252,7 +3479,6 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   function rSetSwitch(id,val){ var el=document.getElementById(id); if(el) el.setAttribute("aria-checked",val?"true":"false"); }
   function rsSetRawGr(v){
     rawGrDb=isFinite(Number(v))?Number(v):0;
-    var a=document.getElementById("rawGr"); if(a) a.textContent=rFmt(rawGrDb,1)+" dB";
     var b=document.getElementById("rawGr2"); if(b) b.textContent=rFmt(rawGrDb,1)+" dB";
   }
   function rRefreshHero(){
@@ -3371,7 +3597,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     }
     rsPaintPickerList(current);
     var mask=document.getElementById("rsPickerMask"); if(mask){ mask.classList.add("on"); mask.setAttribute("aria-hidden","false"); }
-    var sh=document.getElementById("rsPickerSheet"); if(sh&&sh.scrollTo) sh.scrollTo(0,0);
+    var rpl=document.getElementById("rsPickerList"); if(rpl&&rpl.scrollTo) rpl.scrollTo(0,0);
   }
   function rsClosePicker(){ var mask=document.getElementById("rsPickerMask"); if(mask){ mask.classList.remove("on"); mask.setAttribute("aria-hidden","true"); } var qk=document.getElementById("rsPickerQuick"); if(qk){ qk.style.display="none"; qk.innerHTML=""; } rsPickerCb=null; rsPickerItems=[]; }
   function rsPickerOptions(key){
@@ -3768,12 +3994,22 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   /* ================= 在线更新 / 意见反馈 ================= */
   var UPDATE_API = "https://oxyfx-api.pages.dev";
   var UPDATE_CHANNEL = "mtk";
-  var CUR_VER = "v1.0.36";
-  var CUR_CODE = 10036;
+  var CUR_VER = "v1.0.53";
+  var CUR_CODE = 10053;
   var updateInfo = null;
   var updateBusy = false;
   var lastHookOn = false;
   var lastBuffers = 0;
+  function autoUpdateEnabled(){
+    try{
+      var raw = localStorage.getItem("oxyfx_ui_prefs_v5");
+      if(raw){
+        var p = JSON.parse(raw) || {};
+        if(p.autoUpdate===false || p.autoUpdate===0 || p.autoUpdate==="false" || p.autoUpdate==="0") return false;
+      }
+    }catch(e){}
+    return true;
+  }
   var OXYFX_UID_KEY = "oxyfx_uid_v1";
   var OXYFX_UID_TOKEN_KEY = "oxyfx_uid_token_v1";
   var OXYFX_UID = "";
@@ -3953,30 +4189,27 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   async function checkUpdate(silent) {
     if (updateBusy) return;
     updateBusy = true;
-    var card = document.getElementById("updateCard");
-    var title = document.getElementById("updateTitle");
     var sub = document.getElementById("updateSub");
     var box = document.getElementById("updateBox");
-    var btn = document.getElementById("updateCheckBtn");
-    if (btn) btn.disabled = true;
+    if (!silent) {
+      if (sub) sub.textContent = "正在检查更新…";
+      if (box) box.hidden = true;
+    }
     try {
       if (!CUR_VER || !CUR_CODE) await ensureCurVersion();
       var info = await fetchLatest();
       var sameAsLatest = !!(info && CUR_VER && info.version && verCmp(CUR_VER, info.version) === 0);
-      var newerCode = Number(CUR_CODE || 0) > 0 && Number(info.versionCode || 0) > Number(CUR_CODE || 0);
+      var newerCode = !!(info && Number(CUR_CODE || 0) > 0 && Number(info.versionCode || 0) > Number(CUR_CODE || 0));
       var hasNew = !!(info && !sameAsLatest && (verCmp(CUR_VER, info.version) < 0 || newerCode));
       if (!hasNew) {
         updateInfo = null;
         if (box) box.hidden = true;
-        if (card) card.hidden = true;
-        if (sub) sub.textContent = "";
+        if (sub) sub.textContent = info ? ("当前已是最新版本（" + (CUR_VER || info.version) + "）") : "暂时没有可用更新";
         if (!silent) nativeToast(info ? ("当前已是最新版本（" + (CUR_VER || info.version) + "）") : "暂时没有可用更新");
       } else {
         updateInfo = info;
-        if (card) card.hidden = false;
         if (box) box.hidden = false;
-        if (title) title.textContent = "发现新版本 " + info.version;
-        if (sub) sub.textContent = "当前 " + (CUR_VER || "未知") + " → 新版本 " + info.version;
+        if (sub) sub.textContent = "发现新版本 " + info.version + "（当前 " + (CUR_VER || "未知") + "）";
         var verEl = document.getElementById("updateVer");
         if (verEl) verEl.textContent = info.version;
         var metaEl = document.getElementById("updateMeta");
@@ -3994,18 +4227,16 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
           showUpdateToast("发现新版本 " + info.version);
         } else {
           nativeToast("发现新版本：" + info.version);
-          if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e) {} }
+          if (box && box.scrollIntoView) { try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e) {} }
         }
       }
     } catch (e) {
       updateInfo = null;
       if (box) box.hidden = true;
-      if (card) card.hidden = true;
-      if (sub) sub.textContent = "";
+      if (!silent) sub.textContent = "检查更新失败：" + errText(e);
       if (!silent) nativeToast("检查更新失败：" + errText(e));
     } finally {
       updateBusy = false;
-      if (btn) btn.disabled = false;
     }
   }
   function updateErrMessage(code) {
@@ -4047,8 +4278,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
         await sleep(1500);
         var log = await q("cat /data/adb/oxyfx_update.log");
         if (/OXYFX_UPDATE_OK/.test(log)) {
-          setUpdateStatus("更新包已安装完成，重启手机后生效。");
-          nativeToast("更新已安装，请重启手机");
+          setUpdateStatus("更新包已安装完成：正常 root 请完整重启一次（软重启不生效）；临时 root 不要硬重启，请重新获取临时 root 后执行重新激活。");
+          nativeToast("更新已安装：请完整重启（临时 root 请重新激活）");
           done = true;
           break;
         }
@@ -4063,7 +4294,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
         var last = lines.length ? lines[lines.length - 1].trim() : "";
         if (last && last.indexOf("OXYFX_UPDATE") !== 0) setUpdateStatus("正在处理：" + last.slice(0, 80));
       }
-      if (!done) setUpdateStatus("下载或安装时间较长，可能仍在后台进行；请稍后重启手机确认版本。");
+      if (!done) setUpdateStatus("下载或安装时间较长，可能仍在后台进行；请稍后完整重启（临时 root 请重新获取后重新激活）再确认版本。");
     } catch (e) {
       setUpdateStatus("更新失败：" + errText(e));
     } finally {
@@ -4089,6 +4320,25 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     if (st < s.length) { var sc = s.charCodeAt(st); if (sc >= 0xDC00 && sc <= 0xDFFF) st++; }
     return s.slice(0, he) + marker + s.slice(st);
   }
+  // 读取 diag.sh 完整诊断：KSU/SukiSU 的 JS exec 桥在多行 stdout 时只保留最后一行
+  //（直接 q("sh diag.sh") 只会拿回末尾 "== diag done =="）。所以先让 diag.sh 把
+  // 整份报告写进 work/feedback_diag.txt，再按 20 行一块、换行转成 \035 单行读回。
+  async function collectDiagFull(){
+    var f = MOD + "/work/feedback_diag.txt";
+    try {
+      await q("sh " + MOD + "/diag.sh " + f);
+      var nl = intOf(one(await q("wc -l " + f)));
+      if (!(nl > 0)) return "";
+      var chunks = Math.ceil((nl + 1) / 20);
+      if (chunks > 600) chunks = 600;
+      var acc = [];
+      for (var i = 0; i < chunks; i++) {
+        var s = String(await q("sh " + MOD + "/diag.sh --chunk=" + i));
+        if (s) acc.push(s.replace(/\r/g, "").replace(/\n/g, ""));
+      }
+      return acc.join("").split("\u001d").join("\n").trim();
+    } catch(e) { return ""; }
+  }
   async function collectFeedbackLogs() {
     await oxyfxInitUid();
     var parts = [];
@@ -4107,13 +4357,18 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     parts.push("机型: " + (model || "未知") + " / " + (brand || "未知"));
     parts.push("系统: Android " + (rel || "?") + " / " + (disp || "未知"));
     parts.push("平台: " + (board || "未知") + " / " + (abi || "未知"));
+    parts.push("实际处理状态: " + (lastHookOn ? ("Hook 已加载，缓冲=" + lastBuffers) : "Hook 未加载（挂载/配置就绪不等于音效已处理）"));
+    parts.push("运行探测摘要: 见 diag.sh 第 0 节 Runtime probe / work/probe.log");
     parts.push("");
     parts.push("== WebUI 诊断面板 ==");
     parts.push(String(diagEl && diagEl.textContent || "").trim());
     parts.push("");
     parts.push("== diag.sh 完整诊断（只读：系统/模块/库/挂载/XML/HAL/日志）==");
     var diagOut = "";
-    try { diagOut = String(await q("sh " + MOD + "/diag.sh")).trim(); } catch(e) { diagOut = "diag.sh 执行异常: " + (e && e.message ? e.message : e); }
+    try { diagOut = String(await collectDiagFull()).trim(); } catch(e) { diagOut = ""; }
+    if (!diagOut) {
+      try { diagOut = String(await q("sh " + MOD + "/diag.sh")).trim(); } catch(e) { diagOut = "diag.sh 执行异常: " + (e && e.message ? e.message : e); }
+    }
     if (diagOut) {
       parts.push(diagOut);
     } else {
@@ -4122,6 +4377,11 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       parts.push(String(await q("cat " + MOD + "/module.prop")).trim());
       parts.push("== hook_status ==");
       parts.push(String(await q("cat /data/vendor/audiohal/oxyfx_hook_status")).trim());
+      parts.push("== runtime probe.log ==");
+      parts.push(String(await q("cat " + MOD + "/work/probe.log")).trim());
+      parts.push("== discovered configs ==");
+      parts.push(String(await q("cat " + MOD + "/work/aidl_cfgs.list")).trim());
+      parts.push(String(await q("cat " + MOD + "/work/qti_ifaces.list")).trim());
       parts.push("== hook.log 最近 160 行 ==");
       parts.push(String(await q("tail -n 160 /data/vendor/audiohal/oxyfx_hook.log")).trim());
       parts.push("== preset.conf ==");
@@ -4323,10 +4583,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     }
   }
   function bindSysUi() {
-    var ub = document.getElementById("updateCheckBtn");
-    if (ub) ub.addEventListener("click", function(){ checkUpdate(false); });
     var fu = document.getElementById("footUpdate");
-    if (fu) fu.addEventListener("click", function(){ checkUpdate(false); });
+    if (fu) fu.addEventListener("click", function(){ if (window.__oxyOpenUpdate) window.__oxyOpenUpdate(); checkUpdate(false); });
     var ib = document.getElementById("updateInstallBtn");
     if (ib) ib.addEventListener("click", installUpdate);
     var chk = document.getElementById("fbIncludeLogs");
@@ -4401,6 +4659,10 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var fxMnt = intOf(f.AMNT);
     var actLog = f.ACTLOG || "";
     var fxMounted = fxMnt > 0;
+    var probe = String(f.PROBE || "").trim();
+    var v4a = one(f.V4A);
+    var bypassOn = String(f.BYPASS || "").trim() === "1";
+    if (!compareRunning) { compareApplied = bypassOn; compareWanted = bypassOn; }
 
     var active = act;
     if (active === "flat" || active === "fq:origin") active = "off";
@@ -4423,11 +4685,12 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     rsSetRawGr(parseFloat(st.raw_gr || "0"));
 
     document.body.classList.toggle("paused", !(hookOn && buffers > 0));
-    var vv = ver ? ver.replace("version=", "") : "v1.0.36";
+    var vv = ver ? ver.replace("version=", "") : "v1.0.53";
     CUR_VER = vv.indexOf("v") === 0 ? vv : ("v" + vv);
     CUR_CODE = vcode || CUR_CODE || 0;
     document.getElementById("ver").textContent = CUR_VER;
 
+    var mountedReady = fxMounted && !!libA && cfgN > 0;
     if (hookOn && buffers > 0) {
       setTile("tileHook", "ok", "正在处理",
               "缓冲 " + buffers + " · " + (frames > 9999 ? (frames / 1000).toFixed(1) + "k" : frames) + " 帧",
@@ -4436,6 +4699,9 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     } else if (hookOn) {
       setTile("tileHook", "warn", "已安装待命", installed ? "等待播放音频" : "等待重建", "stHookSub");
       setBadge("等待音频", "warn");
+    } else if (mountedReady) {
+      setTile("tileHook", "warn", "已挂载未接入", "音频服务尚未加载 Hook，查看诊断日志", "stHookSub");
+      setBadge("未接入", "bad");
     } else {
       setTile("tileHook", "bad", "未加载", "查看诊断日志", "stHookSub");
       setBadge("未接入", "bad");
@@ -4453,8 +4719,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 
     var biz = fwV + fwS;
     if (fxMounted && libA && cfgN > 0 && biz === 0) {
-      setTile("tileCfg", "ok", "配置已就绪",
-              "已生效 " + cfgN + " 项", "stCfgSub");
+      setTile("tileCfg", "ok", "挂载已就绪",
+              "已生效 " + cfgN + " 项 · 实际处理见音效引擎", "stCfgSub");
     } else if (fxMounted && cfgN > 0 && biz > 0) {
       setTile("tileCfg", "warn", "检测到冲突",
               "可能导致无声，请查看诊断日志", "stCfgSub");
@@ -4482,6 +4748,12 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       " 段=" + R.peqf.length + "/" + R.geqg.length + " raw_gr=" + rFmt(rawGrDb, 2) + " 状态=" + (st.raws || "0"));
     extra.push("全局挂载 /vendor/lib64/soundfx=" + (fxMounted ? "已挂载" : "未挂载") + "（mountinfo=" + fxMnt + "） · 配置命中 " + cfgN + " 项" + (cfgHits ? "（" + cfgHits.replace(/\s+/g, " ") + "）" : (cfgFound ? "（已发现：" + cfgFound + "）" : "")) + " · FW_V=" + fwV + "（应为0） FW_S=" + fwS + "（应为0）" +
       " · hook日志行数=" + afL + " · hook状态=" + (stTxt.trim() || "空"));
+    if (hookOn && buffers > 0) extra.push("实际处理状态：正在处理（缓冲 " + buffers + " · " + frames + " 帧）");
+    else if (hookOn) extra.push("实际处理状态：Hook 已安装，等待播放音频或等待重建");
+    else if (mountedReady) extra.push("实际处理状态：挂载/配置已就绪，但 Hook 未加载（音频效果尚未生效）");
+    else extra.push("实际处理状态：未加载");
+    if (v4a) extra.push("检测到 ViPER4Android 库（libv4a_aidl.so）：已按叠加挂载处理；若无声请检查 V4A 与本模块顺序/版本");
+    if (probe) extra.push("runtime probe:\n" + probe);
     if (hlog.trim()) extra.push("hook.log:\n" + hlog.trim());
     if (actLog.trim()) extra.push("activate.log:\n" + actLog.trim());
     if (lastActivateNote) extra.push("重新激活：" + lastActivateNote);
@@ -4502,6 +4774,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     busy = true;
     document.body.classList.add("busy");
     try {
+      if (compareWanted || compareApplied) await compareSet(false);
       var res = await rawExec("sh " + MOD + "/oxyfx.sh set " + id);
       await new Promise(function(r){ setTimeout(r, 450); });
       var dst = one(await q("cat /data/vendor/audiohal/oxyfx_preset"));
@@ -4564,6 +4837,95 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     if (curId === "off") { nativeToast("当前已经是原声 / 关闭"); return; }
     apply("off");
   });
+  /* 悬浮原声对比：点一下持续听原声，再点恢复；状态落盘，切去音乐 App 后回来仍保持 */
+  var compareBtn = document.getElementById("btnCompare");
+  var compareFabPref = document.getElementById("prefCompareFab");
+  var compareFeatureEnabled = false;
+  try { compareFeatureEnabled = localStorage.getItem("oxy_cmp_fab") === "1"; } catch(e) {}
+  var compareWanted = false, compareApplied = false, compareRunning = false, comparePromise = null, compareHasEffect = true;
+  function compareSetUI(){
+    var btn = compareBtn || (compareBtn = document.getElementById("btnCompare"));
+    if (compareFabPref) compareFabPref.setAttribute("aria-checked", compareFeatureEnabled ? "true" : "false");
+    if (!btn) return;
+    var show = !!compareFeatureEnabled;
+    btn.hidden = !show;
+    btn.disabled = !show || !compareHasEffect || compareRunning;
+    btn.classList.toggle("on", !!compareApplied);
+    btn.setAttribute("aria-pressed", compareApplied ? "true" : "false");
+    if (compareRunning && compareWanted && !compareApplied) btn.textContent = "切到原声中…";
+    else if (compareRunning && !compareWanted && compareApplied) btn.textContent = "恢复音效中…";
+    else if (compareApplied) btn.textContent = "恢复音效";
+    else if (!compareHasEffect) btn.textContent = "当前已是原声";
+    else btn.textContent = "对比原声";
+    btn.title = !compareHasEffect ? "当前音效为原声，无需对比" : (compareApplied ? "当前正在听原声，点一下恢复音效" : "点一下切到原声，再点恢复音效");
+  }
+  function compareRefreshAvailability(){
+    var rawOn = !!(typeof R !== "undefined" && R && R.en);
+    compareHasEffect = (!!curId && curId !== "off") || rawOn;
+    if ((!compareFeatureEnabled || !compareHasEffect) && (compareWanted || compareApplied)) compareSet(false);
+    compareSetUI();
+  }
+  function compareRun(){
+    if (comparePromise) return comparePromise;
+    if (compareWanted === compareApplied) { compareSetUI(); return Promise.resolve(); }
+    compareRunning = true;
+    compareSetUI();
+    comparePromise = (async function(){
+      try {
+        while (compareWanted !== compareApplied) {
+          var want = compareWanted;
+          var r = await rawExec("sh " + MOD + "/oxyfx.sh bypass " + (want ? "on" : "off"));
+          var out = String(r && r.out || "").trim();
+          var ok = want ? out.indexOf("bypass ON") >= 0 : out.indexOf("bypass OFF") >= 0;
+          if (!ok) {
+            nativeToast("对比原声失败：" + (out.slice(-60) || "执行失败"));
+            compareWanted = compareApplied;
+            break;
+          }
+          compareApplied = want;
+          compareSetUI();
+        }
+      } catch(e) {
+        compareWanted = compareApplied;
+        nativeToast("对比原声失败");
+      } finally {
+        compareRunning = false;
+        comparePromise = null;
+        compareSetUI();
+      }
+    })();
+    return comparePromise;
+  }
+  function compareSet(on){
+    compareWanted = !!on;
+    compareSetUI();
+    return compareRun();
+  }
+  if (compareBtn) {
+    compareBtn.addEventListener("click", function(e){
+      e.preventDefault();
+      if (compareBtn.disabled) return;
+      var goal = compareRunning ? compareWanted : compareApplied;
+      compareSet(!goal);
+    });
+  }
+  if (compareFabPref) {
+    compareFabPref.addEventListener("click", function(e){
+      e.preventDefault();
+      compareFeatureEnabled = !compareFeatureEnabled;
+      try {
+        if (compareFeatureEnabled) localStorage.setItem("oxy_cmp_fab", "1");
+        else localStorage.removeItem("oxy_cmp_fab");
+      } catch(e) {}
+      if (!compareFeatureEnabled && (compareWanted || compareApplied)) compareSet(false);
+      else compareSetUI();
+    });
+  }
+  window.__oxyOnSettingsOpen = function(){
+    compareSetUI();
+    var cv = document.getElementById("updateCurVer"), ve = document.getElementById("ver");
+    if (cv && ve && ve.textContent) cv.textContent = ve.textContent.trim();
+  };
   document.getElementById("qqGrid").addEventListener("click", function(e){
     var unhideEl = e.target && e.target.closest ? e.target.closest("[data-unhide]") : null;
     if (unhideEl) {
@@ -4918,14 +5280,14 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     document.querySelectorAll(".page").forEach(function(p){
       p.classList.toggle("on", p.id === "page-" + name);
     });
-    document.querySelectorAll(".ptab").forEach(function(b){
+    document.querySelectorAll(".ptab[data-page]").forEach(function(b){
       b.classList.toggle("on", b.getAttribute("data-page") === name);
     });
     try { localStorage.setItem("oxy_page", name); } catch(e) {}
     if (name === "qq") renderQQ(true);
     if (name === "raws") requestAnimationFrame(function(){ rDrawCanvases(); });
   }
-  document.querySelectorAll(".ptab").forEach(function(b){
+  document.querySelectorAll(".ptab[data-page]").forEach(function(b){
     b.addEventListener("click", function(){
       switchPage(b.getAttribute("data-page") || "qq");
       try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch(e) {}
@@ -4951,15 +5313,23 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   try { _cachedAct = localStorage.getItem("oxy_last_active") || ""; } catch(e) {}
   if (!(_cachedAct === "off" || PRESETS.some(function(p){ return p[0] === _cachedAct; }) || FQMAP[_cachedAct] || /^qq:[ru][0-9]{1,6}$/.test(_cachedAct))) _cachedAct = "qq:u8373";
   render(_cachedAct);
-  setTimeout(function(){ checkUpdate(true); }, 900);
+  var autoCheckScheduled=false;
+  function scheduleAutoCheck(ms){
+    if(autoCheckScheduled || !autoUpdateEnabled()) return;
+    autoCheckScheduled=true;
+    setTimeout(function(){ if(autoUpdateEnabled()) checkUpdate(true); }, ms);
+  }
+  setTimeout(function(){ scheduleAutoCheck(0); }, 2400);
   refresh().then(function(){
     try {
       try { if (window.__oxyApplyEdge) window.__oxyApplyEdge(); } catch(e) {}
     } catch(e) {}
+    scheduleAutoCheck(900);
   }).catch(function(e){
     render("qq:u8373");
     ST.lastErr = "refresh:" + (e && e.message ? e.message : e);
     diagEl.textContent = "诊断初始化失败：" + ST.lastErr;
+    scheduleAutoCheck(900);
   });
 })();
 
@@ -5089,7 +5459,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
 <script>
 (function(){
   var root=document.documentElement, body=document.body;
-  var DEFAULTS={glassAlpha:0,btnAlpha:0,glassBlur:0,sheen:0,wallBlur:0,wallDim:0,contour:false};
+  var DEFAULTS={glassAlpha:0,btnAlpha:0,glassBlur:0,sheen:0,wallBlur:0,wallDim:0,contour:false,autoUpdate:true};
   var KEY="oxyfx_ui_prefs_v5", WKEY="oxyfx_wall_v1", CONTOUR_OFF_ONCE="oxyfx_contour_off_v1";
   var AKEY="oxyfx_wall_auto_v1", USERKEY="oxyfx_wall_user_set_v1", SEEDKEY="oxyfx_wall_seed_seen_v1", CUSTOMKEY="oxyfx_wall_customs_v1", OLD_CUSTOMKEY="oxyfx_wall_custom_v1";
   var pToastEl=document.getElementById("toast"), pToastTimer=0;
@@ -5164,6 +5534,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     prefs.wallBlur=clamp(prefs.wallBlur,0,100);
     prefs.wallDim=clamp(prefs.wallDim,0,100);
     prefs.contour=!(prefs.contour===false||prefs.contour===0||prefs.contour==="false"||prefs.contour==="0");
+    prefs.autoUpdate=!(prefs.autoUpdate===false||prefs.autoUpdate===0||prefs.autoUpdate==="false"||prefs.autoUpdate==="0");
   }
   function savePrefs(){ try{ localStorage.setItem(KEY,JSON.stringify(prefs)); }catch(e){} }
   function setVar(k,v){ try{ root.style.setProperty(k,v); }catch(e){} }
@@ -5173,6 +5544,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     si("prefGlassAlpha",prefs.glassAlpha); si("prefBtnAlpha",prefs.btnAlpha); si("prefGlassBlur",prefs.glassBlur); si("prefSheen",prefs.sheen); si("prefWallBlur",prefs.wallBlur); si("prefWallDim",prefs.wallDim);
     setLabel("valGlassAlpha",prefs.glassAlpha+"%"); setLabel("valBtnAlpha",prefs.btnAlpha+"%"); setLabel("valGlassBlur",prefs.glassBlur+"px"); setLabel("valSheen",prefs.sheen+"%"); setLabel("valWallBlur",prefs.wallBlur+"px"); setLabel("valWallDim",prefs.wallDim+"%");
     var cb=document.getElementById("prefContour"); if(cb) cb.setAttribute("aria-checked",prefs.contour?"true":"false");
+    var au=document.getElementById("prefAutoUpdate"); if(au) au.setAttribute("aria-checked",prefs.autoUpdate?"true":"false");
   }
   function applyPrefs(){
     normPrefs();
@@ -5212,9 +5584,15 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     return "";
   }
   function wallUrlNow(){
+    if(wallData.indexOf("solid:")===0) return "";
     if(wallData==="custom") return customWalls.length ? customWalls[0].data : "";
     if(wallData.indexOf("custom:")===0){ var cw=findCustomWall(wallData.slice(7)); return cw ? cw.data : ""; }
     return wallData || "";
+  }
+  function solidKind(){
+    if(wallData==="solid:black") return "black";
+    if(wallData==="solid:white") return "white";
+    return "";
   }
   function updatePresetActive(){
     var box=document.getElementById("wallPresets"); if(!box) return;
@@ -5223,6 +5601,7 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
       var id=btns[i].getAttribute("data-preset");
       var active=false;
       if(id.indexOf("custom:")===0) active=(wallData===id);
+      else if(id.indexOf("solid:")===0) active=(wallData===id);
       else active=(!!wallData && wallData==="wallpapers/w"+id+".jpg");
       btns[i].classList.toggle("on", active);
       btns[i].setAttribute("aria-pressed", active?"true":"false");
@@ -5232,6 +5611,25 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var layer=document.getElementById("wallLayer");
     var st=document.getElementById("wallStatus");
     var url=wallUrlNow();
+    var solid=solidKind();
+    var root=document.documentElement;
+    if(root){
+      root.classList.toggle("oxy-solid-black",solid==="black");
+      root.classList.toggle("oxy-solid-white",solid==="white");
+    }
+    body.classList.toggle("oxy-solid-black",solid==="black");
+    body.classList.toggle("oxy-solid-white",solid==="white");
+    if(solid){
+      body.classList.add("has-wall");
+      if(layer){
+        layer.style.backgroundImage="none";
+        layer.style.backgroundColor=solid==="black"?"#000000":"#ffffff";
+      }
+      if(st) st.textContent=solid==="black"?"纯色 · 纯黑":"纯色 · 纯白";
+      updatePresetActive();
+      return;
+    }
+    if(layer){ layer.style.backgroundImage=""; layer.style.backgroundColor=""; }
     if(url){
       body.classList.add("has-wall");
       if(layer) layer.style.backgroundImage='url("'+String(url).replace(/"/g,"%22")+'")';
@@ -5240,11 +5638,30 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
         else { var pn=presetNameByUrl(url); st.textContent=pn?("预设 · "+pn):"已设置"; }
       }
     }else{
-      body.classList.remove("has-wall");
-      if(layer) layer.style.backgroundImage="";
+      var keepDefault=false;
+      try{ keepDefault=localStorage.getItem(USERKEY)==="1"; }catch(e){}
+      if(keepDefault){
+        body.classList.add("has-wall");
+        if(layer) layer.style.backgroundImage='url("default-wall.jpg?v=1026w")';
+      }else if(document.getElementById("oxyEarlyWall")){
+        body.classList.add("has-wall");
+      }else{
+        body.classList.remove("has-wall");
+        if(layer) layer.style.backgroundImage="";
+      }
       if(st) st.textContent="默认壁纸";
     }
     updatePresetActive();
+  }
+  function selectSolidWall(kind){
+    if(kind!=="black" && kind!=="white") return;
+    wallData="solid:"+kind;
+    try{
+      localStorage.setItem(WKEY,wallData);
+      localStorage.setItem(USERKEY,"1");
+      localStorage.removeItem(AKEY);
+    }catch(e){}
+    applyWall();
   }
   function selectPreset(p){
     if(!p) return;
@@ -5283,7 +5700,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var b=document.createElement("button");
     b.type="button"; b.className="wall-preset"; b.setAttribute("data-preset",id);
     var thumb=document.createElement("span"); thumb.className="wp-thumb";
-    thumb.style.backgroundImage='url("'+String(thumbUrl).replace(/"/g,"%22")+'")';
+    if(/^#[0-9a-fA-F]{3,8}$/.test(String(thumbUrl))) thumb.style.backgroundColor=thumbUrl;
+    else thumb.style.backgroundImage='url("'+String(thumbUrl).replace(/"/g,"%22")+'")';
     var info=document.createElement("span"); info.className="wp-info";
     var nm=document.createElement("span"); nm.className="wp-name"; nm.textContent=name;
     var sb=document.createElement("span"); sb.className="wp-sub"; sb.textContent=sub;
@@ -5304,6 +5722,8 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     var box=document.getElementById("wallPresets"); if(!box) return;
     var keepLeft=box.scrollLeft||0;
     box.innerHTML="";
+    addWallCard(box,"solid:black","纯黑","纯色背景","#000000",function(){ selectSolidWall("black"); });
+    addWallCard(box,"solid:white","纯白","纯色背景","#ffffff",function(){ selectSolidWall("white"); });
     customWalls.forEach(function(item,idx){
       var cid="custom:"+item.id;
       addWallCard(box,cid,"我的预设 "+(idx+1),"自定义图片",item.data,function(){ selectCustomWall(item); },function(){ deleteCustomWall(item.id); });
@@ -5349,8 +5769,16 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   });
   var contourBtn=document.getElementById("prefContour");
   if(contourBtn) contourBtn.addEventListener("click",function(){ prefs.contour=!prefs.contour; applyPrefs(); savePrefs(); });
+  var autoUpdateBtn=document.getElementById("prefAutoUpdate");
+  if(autoUpdateBtn) autoUpdateBtn.addEventListener("click",function(){
+    prefs.autoUpdate=!prefs.autoUpdate; applyPrefs(); savePrefs();
+    pToast(prefs.autoUpdate?"已开启：打开配置自动检查更新":"已关闭：仅手动检查更新");
+  });
   var themeReset=document.getElementById("themeReset");
-  if(themeReset) themeReset.addEventListener("click",function(){ Object.assign(prefs,DEFAULTS); applyPrefs(); savePrefs(); });
+  if(themeReset) themeReset.addEventListener("click",function(){
+    var keepAuto=prefs.autoUpdate;
+    Object.assign(prefs,DEFAULTS); prefs.autoUpdate=keepAuto; applyPrefs(); savePrefs();
+  });
   /* ---------- 壁纸裁剪（支持自由缩小到 0% 完整显示） ---------- */
   var crop={img:null,iw:0,ih:0,cw:0,ch:0,base:1,zoom:1,minZoom:1,fitZoom:0.92,ox:0,oy:0};
   var cropPtrs=new Map(), cropDrag=null, cropPinch=0;
@@ -5592,6 +6020,11 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
   });
   function openMask(id){
     var m=document.getElementById(id); if(!m) return;
+    if(id==="settingsMask" && typeof window.__oxyOnSettingsOpen === "function") window.__oxyOnSettingsOpen();
+    if(id==="updateMask"){
+      var uv=document.getElementById("updateCurVer"), vv=document.getElementById("ver");
+      if(uv && vv && vv.textContent) uv.textContent=vv.textContent.trim();
+    }
     if(id==="aboutMask"){
       var v=document.getElementById("ver"), av=document.getElementById("aboutVer"), ac=document.getElementById("aboutCur"), aa=document.getElementById("aboutArch");
       if(av && v && v.textContent) av.textContent=v.textContent.trim();
@@ -5601,17 +6034,19 @@ body.oxy-contour-on .hero::after{display:block!important;content:""!important}
     m.classList.add("on"); m.setAttribute("aria-hidden","false");
   }
   function closeMask(id){ var m=document.getElementById(id); if(!m) return; m.classList.remove("on"); m.setAttribute("aria-hidden","true"); }
-  [["btnTheme","themeMask"],["btnAbout","aboutMask"],["footTheme","themeMask"],["footAbout","aboutMask"]].forEach(function(pair){
+  window.__oxyOpenSettings = function(){ openMask("settingsMask"); };
+  window.__oxyOpenUpdate = function(){ openMask("updateMask"); };
+  [["btnTheme","themeMask"],["btnAbout","aboutMask"],["footTheme","themeMask"],["footSettings","settingsMask"],["footAbout","aboutMask"]].forEach(function(pair){
     var b=document.getElementById(pair[0]); if(b) b.addEventListener("click",function(){ openMask(pair[1]); });
   });
   document.querySelectorAll("[data-oxy-close]").forEach(function(b){ b.addEventListener("click",function(){ closeMask(b.getAttribute("data-oxy-close")); }); });
-  ["themeMask","aboutMask"].forEach(function(id){
+  ["themeMask","settingsMask","updateMask","aboutMask"].forEach(function(id){
     var m=document.getElementById(id); if(!m) return;
     m.addEventListener("click",function(e){ if(e.target===m) closeMask(id); });
   });
   var cropMaskEl=document.getElementById("cropMask");
   if(cropMaskEl) cropMaskEl.addEventListener("click",function(e){ if(e.target===cropMaskEl) closeCrop(); });
-  document.addEventListener("keydown",function(e){ if(e.key==="Escape"){ var cm=document.getElementById("cropMask"); if(cm && cm.classList.contains("on")) closeCrop(); else { closeMask("themeMask"); closeMask("aboutMask"); } } });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"){ var cm=document.getElementById("cropMask"); if(cm && cm.classList.contains("on")) closeCrop(); else { closeMask("themeMask"); closeMask("settingsMask"); closeMask("updateMask"); closeMask("aboutMask"); } } });
   var af=document.getElementById("aboutFeedback");
   if(af) af.addEventListener("click",function(){ closeMask("aboutMask"); var fc=document.getElementById("feedbackCard"); if(fc){ try{ fc.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){ fc.scrollIntoView(); } } });
 })();

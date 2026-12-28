@@ -11,21 +11,39 @@ if [ "${OXYFX_UNINSTALL_NS:-0}" != "1" ]; then
         OXYFX_UNINSTALL_NS=1 exec /system/bin/nsenter -t 1 -m -- /system/bin/sh "$_SELF" "$@"
     fi
 fi
-# Only unmount the soundfx overlay when it exists; the module never writes vendor/odm/system partitions.
-if mount | grep -q ' /vendor/lib64/soundfx '; then
-    umount /vendor/lib64/soundfx 2>/dev/null
-fi
+# Peel every bind layer this module stacked at a mount point, topmost first.
+# Repeated temporary-root "重新激活" can stack several layers of the same bind;
+# one umount only removes the topmost layer, so loop until the top layer no
+# longer comes from this module's work dir. Layers of other modules (e.g.
+# ViPER4Android) are never unmounted. mountinfo field 4 is the bind source
+# inside the filesystem (/adb/modules/oxyfx/work/... without the /data prefix),
+# so match both the module-id form and the full $MODDIR form.
+peel() {
+    _mp="$1"
+    _i=0
+    while [ "$_i" -lt 20 ]; do
+        _top=$(awk -v m="$_mp" '$5 == m {r=$0} END {print r}' /proc/self/mountinfo 2>/dev/null)
+        [ -z "$_top" ] && return 0
+        case "$_top" in
+            *"/oxyfx/work/"*|*"$MODDIR/work/"*|*"/oxyfx/soundfx_qti_mirror"*) umount "$_mp" 2>/dev/null || return 0 ;;
+            *) return 0 ;;
+        esac
+        _i=$((_i + 1))
+    done
+}
+# The module never writes vendor/odm/system partitions; only its own binds are undone.
+peel /vendor/lib64/soundfx
 # Unmount only config bind mounts whose source is this module's work directory.
 for f in /odm/etc/audio_effects_config.xml /vendor/etc/audio_effects_config.xml /system/etc/audio_effects_config.xml /odm/etc/audio_effects.xml /vendor/etc/audio_effects.xml /system/etc/audio_effects.xml /vendor/etc/audio/vendor_audio_interfaces.xml /vendor/etc/vendor_audio_interfaces.xml /odm/etc/audio/vendor_audio_interfaces.xml; do
-    if mount | grep " $f " | grep -q "$MODDIR/work/"; then
-        umount "$f" 2>/dev/null
-    fi
+    peel "$f"
 done
-# Also unmount config files discovered at arbitrary OEM paths (field 5 is mount point,
-# field 4 contains the bind source path under $MODDIR/work/).
-for f in $(grep -F "$MODDIR/work/" /proc/self/mountinfo 2>/dev/null | awk '{print $5}'); do
-    umount "$f" 2>/dev/null
+# Also unmount config files discovered at arbitrary OEM paths (field 5 is mount
+# point, field 4 contains the bind source path under the module work dir).
+for f in $(awk 'index($4, "/oxyfx/work/") || index($4, "/oxyfx/soundfx_qti_mirror") {print $5}' /proc/self/mountinfo 2>/dev/null | sort -u); do
+    peel "$f"
 done
+# Remove stale fallback soundfx mirror directories left by old QTI builds.
+rm -rf /data/adb/oxyfx/soundfx_qti_mirror /data/adb/oxyfx/soundfx_qti_mirror_* 2>/dev/null
 # Remove every module runtime / legacy / pending-update file outside the module directory.
 rm -f /data/vendor/audiohal/oxyfx_preset /data/vendor/audiohal/oxyfx_bypass /data/vendor/audiohal/oxyfx_raws /data/vendor/audiohal/oxyfx_raws_ir.wav /data/vendor/audiohal/raws_ir.wav /data/vendor/audiohal/oxyfx_hook.log /data/vendor/audiohal/oxyfx_hook_status /data/vendor/audiohal/oxyfx_aidl.log
 rm -f /data/misc/audio/oxyfx_preset /data/misc/audio/oxyfx_raws /data/misc/audio/oxyfx_raws_ir.wav /data/misc/audio/raws_ir.wav /data/misc/audio/oxyfx_aidl.log /data/misc/audio/oxyfx_hook.log /data/misc/audio/oxyfx_hook_status /data/local/tmp/oxyfx_aidl.log /data/local/tmp/oxyfx_update.zip /data/local/tmp/oxyfx_update.log /data/vendor/audio/oxyfx_aidl.log
